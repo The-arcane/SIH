@@ -14,22 +14,22 @@ export default async function DashboardPage() {
   const documentsWithActions = recentDocuments.filter(d => d.actionable_items && d.actionable_items.length > 0);
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Suspense fallback={<Skeleton className="h-28" />}>
+    <div className="space-y-8">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <Suspense fallback={<Skeleton className="h-32" />}>
             <StatCard title="Total Documents" value={stats.totalDocuments.toString()} icon={FileText} />
         </Suspense>
-        <Suspense fallback={<Skeleton className="h-28" />}>
+        <Suspense fallback={<Skeleton className="h-32" />}>
             <StatCard title="Pending Review" value={stats.pendingReview.toString()} icon={AlertTriangle} variant="warning" />
         </Suspense>
-        <Suspense fallback={<Skeleton className="h-28" />}>
+        <Suspense fallback={<Skeleton className="h-32" />}>
             <StatCard title="Approved" value={stats.approved.toString()} icon={CheckCircle} variant="success" />
         </Suspense>
-        <Suspense fallback={<Skeleton className="h-28" />}>
+        <Suspense fallback={<Skeleton className="h-32" />}>
             <StatCard title="Archived" value={stats.archived.toString()} icon={Archive} variant="muted" />
         </Suspense>
       </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">
         <div className="lg:col-span-3">
             <Suspense fallback={<Skeleton className="h-96" />}>
                 <RecentDocuments documents={recentDocuments} />
@@ -49,7 +49,7 @@ export default async function DashboardPage() {
            </Suspense>
         </div>
       </div>
-       <div className="grid grid-cols-1 gap-6">
+       <div className="grid grid-cols-1 gap-8">
          <div>
             <Suspense fallback={<Skeleton className="h-96" />}>
                 <ActionItems documents={documentsWithActions} />

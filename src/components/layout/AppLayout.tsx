@@ -65,7 +65,7 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user:
   
   const loginPaths = ['/login', '/signup'];
   if (loginPaths.includes(pathname)) {
-    return <main className="flex-1 p-4 sm:p-6">{children}</main>;
+    return <main className="flex-1 p-6 sm:p-8">{children}</main>;
   }
 
   if (!user && !loginPaths.includes(pathname)) {
@@ -127,7 +127,7 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user:
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-background/80 px-6 backdrop-blur-sm sm:px-8">
             <div className="flex items-center gap-2">
                 <SidebarTrigger className="md:hidden" />
                 <h1 className="text-xl font-semibold hidden md:block">
@@ -149,7 +149,7 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user:
                 </Button>
             </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6 bg-muted/30">{children}</main>
+        <main className="flex-1 p-6 sm:p-8 bg-muted/30">{children}</main>
         <NewDocumentDialog open={isNewDocModalOpen} onOpenChange={setIsNewDocModalOpen} />
       </SidebarInset>
     </SidebarProvider>
