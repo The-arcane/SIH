@@ -25,6 +25,7 @@ import {
   PlusCircle,
   Bell,
   Search,
+  LogIn,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -54,6 +55,12 @@ const navItems = [
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  
+  // Hide layout for login page
+  if (pathname === '/login') {
+    return <main className="flex-1 p-4 sm:p-6">{children}</main>;
+  }
+
 
   return (
     <SidebarProvider>
@@ -152,19 +159,25 @@ function UserDropdown() {
         <DropdownMenuContent className="w-56 mb-2" side="top" align="start">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-                <UserCircle className="mr-2 h-4 w-4" />
-                <span>Profile</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem>
-                <Settings className="mr-2 h-4 w-4" />
-                <span>Settings</span>
-            </DropdownMenuItem>
+            <Link href="/settings">
+                <DropdownMenuItem>
+                    <UserCircle className="mr-2 h-4 w-4" />
+                    <span>Profile</span>
+                </DropdownMenuItem>
+            </Link>
+            <Link href="/settings">
+                <DropdownMenuItem>
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Settings</span>
+                </DropdownMenuItem>
+            </Link>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>
-                <LogOut className="mr-2 h-4 w-4" />
-                <span>Log out</span>
-            </DropdownMenuItem>
+             <Link href="/login">
+                <DropdownMenuItem>
+                    <LogIn className="mr-2 h-4 w-4" />
+                    <span>Login</span>
+                </DropdownMenuItem>
+            </Link>
         </DropdownMenuContent>
     </DropdownMenu>
   )
