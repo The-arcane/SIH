@@ -1,14 +1,15 @@
 import { AiAnalysis } from "@/components/documents/AiAnalysis";
 import { DocumentViewer } from "@/components/documents/DocumentViewer";
-import { mockDocuments } from "@/lib/data";
+import { getDocumentById } from "@/lib/data";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { Document } from "@/lib/types";
 import { getPlaceholderImage } from "@/lib/placeholder-images";
 
-export default function DocumentDetailPage({ params }: { params: { id: string } }) {
-  const document = mockDocuments.find(doc => doc.id === params.id);
+export default async function DocumentDetailPage({ params }: { params: { id: string } }) {
+  const document = await getDocumentById(params.id);
+  
   if (!document) {
     notFound();
   }
@@ -40,7 +41,7 @@ export default function DocumentDetailPage({ params }: { params: { id: string } 
                         <span>{document.uploader.name}</span>
                     </div>
                     <span>•</span>
-                    <span>Uploaded on {new Date(document.uploadedAt).toLocaleDateString()}</span>
+                    <span>Uploaded on {new Date(document.uploaded_at).toLocaleDateString()}</span>
                     <span>•</span>
                     <span>{document.department} Department</span>
                 </div>

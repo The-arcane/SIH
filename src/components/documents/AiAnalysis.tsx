@@ -50,8 +50,8 @@ export function AiAnalysis({ document }: { document: Document }) {
           </TabsContent>
           <TabsContent value="actions" className="mt-4">
             <div className="space-y-4">
-              {document.actionableItems && document.actionableItems.length > 0 ? (
-                document.actionableItems.map((item, index) => (
+              {document.actionable_items && document.actionable_items.length > 0 ? (
+                document.actionable_items.map((item, index) => (
                     <div key={index} className="flex items-start gap-3">
                         <Checkbox id={`action-item-${index}`} className="mt-1" />
                         <label htmlFor={`action-item-${index}`} className="text-sm">{item}</label>

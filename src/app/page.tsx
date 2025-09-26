@@ -1,23 +1,42 @@
 import { ActionItems } from '@/components/dashboard/ActionItems';
 import { RecentDocuments } from '@/components/dashboard/RecentDocuments';
 import { StatCard } from '@/components/dashboard/StatCard';
+import { getDashboardStats, getDocuments } from '@/lib/data';
 import { FileText, AlertTriangle, CheckCircle, Archive } from 'lucide-react';
+import { Suspense } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const stats = await getDashboardStats();
+  const recentDocuments = await getDocuments(5);
+  const documentsWithActions = recentDocuments.filter(d => d.actionableItems && d.actionableItems.length > 0);
+
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard title="Total Documents" value="1,254" icon={FileText} />
-        <StatCard title="Pending Review" value="12" icon={AlertTriangle} variant="warning" />
-        <StatCard title="Approved" value="890" icon={CheckCircle} variant="success" />
-        <StatCard title="Archived" value="352" icon={Archive} variant="muted" />
+        <Suspense fallback={<Skeleton className="h-28" />}>
+            <StatCard title="Total Documents" value={stats.totalDocuments.toString()} icon={FileText} />
+        </Suspense>
+        <Suspense fallback={<Skeleton className="h-28" />}>
+            <StatCard title="Pending Review" value={stats.pendingReview.toString()} icon={AlertTriangle} variant="warning" />
+        </Suspense>
+        <Suspense fallback={<Skeleton className="h-28" />}>
+            <StatCard title="Approved" value={stats.approved.toString()} icon={CheckCircle} variant="success" />
+        </Suspense>
+        <Suspense fallback={<Skeleton className="h-28" />}>
+            <StatCard title="Archived" value={stats.archived.toString()} icon={Archive} variant="muted" />
+        </Suspense>
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-            <RecentDocuments />
+            <Suspense fallback={<Skeleton className="h-96" />}>
+                <RecentDocuments documents={recentDocuments} />
+            </Suspense>
         </div>
         <div>
-            <ActionItems />
+            <Suspense fallback={<Skeleton className="h-96" />}>
+                <ActionItems documents={documentsWithActions} />
+            </Suspense>
         </div>
       </div>
     </div>

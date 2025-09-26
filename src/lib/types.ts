@@ -3,20 +3,20 @@ export type Document = {
   name: string;
   department: 'HR' | 'Legal' | 'Safety' | 'IT' | 'Finance' | 'Operations' | 'Marketing' | 'Sales' | 'Other';
   status: 'Pending' | 'In Review' | 'Approved' | 'Archived';
-  uploadedAt: string;
+  uploaded_at: string;
   uploader: {
     name: string;
     avatarUrl: string;
   };
   content: string;
   summary?: string;
-  actionableItems?: string[];
+  actionable_items?: string[];
 };
 
 export type ComplianceItem = {
   id: string;
   regulation: string;
-  dueDate: string;
+  due_date: string;
   status: 'Compliant' | 'Pending' | 'Overdue';
   owner: string;
 };
@@ -26,6 +26,6 @@ export type User = {
   name:string;
   email: string;
   role: 'Admin' | 'Department Head' | 'Employee' | 'Guest';
-  avatarUrl: string;
+  avatar_url: string;
   department?: Document['department'];
 };

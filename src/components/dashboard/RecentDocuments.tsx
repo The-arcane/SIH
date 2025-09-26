@@ -1,13 +1,10 @@
-import { mockDocuments } from "@/lib/data"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import Link from "next/link"
 import type { Document } from "@/lib/types"
 
-export function RecentDocuments() {
-  const recentDocs = mockDocuments.slice(0, 5);
-
+export function RecentDocuments({ documents }: { documents: Document[] }) {
   const statusVariant = (status: Document['status']) => {
     switch (status) {
       case 'Approved': return 'success';
@@ -35,7 +32,7 @@ export function RecentDocuments() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {recentDocs.map(doc => (
+            {documents.map(doc => (
               <TableRow key={doc.id}>
                 <TableCell>
                   <Link href={`/documents/${doc.id}`} className="font-medium hover:underline">{doc.name}</Link>
@@ -44,7 +41,7 @@ export function RecentDocuments() {
                 <TableCell className="hidden md:table-cell">
                   <Badge variant={statusVariant(doc.status) as any}>{doc.status}</Badge>
                 </TableCell>
-                <TableCell className="text-right text-muted-foreground">{new Date(doc.uploadedAt).toLocaleDateString()}</TableCell>
+                <TableCell className="text-right text-muted-foreground">{new Date(doc.uploaded_at).toLocaleDateString()}</TableCell>
               </TableRow>
             ))}
           </TableBody>

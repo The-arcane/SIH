@@ -87,7 +87,7 @@ export function DocumentTable({ documents }: { documents: Document[] }) {
                                             <span>{doc.uploader.name}</span>
                                         </div>
                                     </TableCell>
-                                    <TableCell className="text-right">{new Date(doc.uploadedAt).toLocaleDateString()}</TableCell>
+                                    <TableCell className="text-right">{new Date(doc.uploaded_at).toLocaleDateString()}</TableCell>
                                 </TableRow>
                             )}) : (
                                 <TableRow>

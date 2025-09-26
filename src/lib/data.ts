@@ -1,49 +1,99 @@
 import type { Document, ComplianceItem, User } from './types';
+import { createClient } from './supabase/server';
 
-export const mockUsers: User[] = [
-  { id: '1', name: 'Admin User', email: 'admin@kmrl.co.in', role: 'Admin', avatarUrl: 'user-1', department: 'IT' },
-  { id: '2', name: 'John Doe', email: 'john.doe@kmrl.co.in', role: 'Department Head', avatarUrl: 'user-2', department: 'HR' },
-  { id: '3', name: 'Jane Smith', email: 'jane.smith@kmrl.co.in', role: 'Employee', avatarUrl: 'user-3', department: 'Legal' },
-];
+export async function getDocuments(limit?: number) {
+    const supabase = createClient();
+    let query = supabase.from('documents').select(`
+        *,
+        uploader:users(*)
+    `).order('uploaded_at', { ascending: false });
 
-export const mockDocuments: Document[] = [
-  {
-    id: 'doc-1',
-    name: 'Q3 Financial Report',
-    department: 'Finance',
-    status: 'Approved',
-    uploadedAt: '2023-10-15T10:00:00Z',
-    uploader: { name: 'Admin User', avatarUrl: 'user-1' },
-    content: 'The Q3 financial report shows a 15% increase in revenue compared to Q2. Key drivers include strong sales in the new product line and reduced operational costs. The marketing department has requested an increased budget for Q4 to build on this momentum. The report also highlights a potential risk in supply chain disruptions due to recent geopolitical events. Action required: Finance team to prepare a risk mitigation plan. Legal team to review new vendor contracts.',
-    summary: 'Q3 report indicates a 15% revenue increase, driven by new product sales and cost savings. A marketing budget increase is requested for Q4. A key risk identified is potential supply chain disruption.',
-    actionableItems: ['Finance team to prepare a risk mitigation plan.', 'Legal team to review new vendor contracts.']
-  },
-  {
-    id: 'doc-2',
-    name: 'New Employee Onboarding Policy',
-    department: 'HR',
-    status: 'In Review',
-    uploadedAt: '2023-10-12T14:30:00Z',
-    uploader: { name: 'John Doe', avatarUrl: 'user-2' },
-    content: 'This document outlines the revised onboarding policy for new hires. It includes a 30-60-90 day plan, a new mentorship program, and mandatory security training. The policy must be reviewed by the Legal department for compliance before it can be finalized and implemented. All department heads are required to provide feedback by October 25th.',
-    summary: 'Revised employee onboarding policy including a 30-60-90 day plan, mentorship program, and security training. Awaiting legal review and feedback from department heads.',
-    actionableItems: ['Legal department to review for compliance.', 'Department heads to provide feedback by Oct 25th.']
-  },
-  {
-    id: 'doc-3',
-    name: 'Safety Protocol Update - Site A',
-    department: 'Safety',
-    status: 'Pending',
-    uploadedAt: '2023-10-18T09:00:00Z',
-    uploader: { name: 'Jane Smith', avatarUrl: 'user-3' },
-    content: 'Updated safety protocols for construction Site A. All personnel must complete the new safety training module by November 1st. The update includes new guidelines for handling heavy machinery and emergency evacuation procedures. A safety audit will be conducted on November 5th to ensure compliance.',
-    summary: 'This document details the updated safety protocols for Site A, mandating new training by Nov 1st and an audit on Nov 5th.',
-    actionableItems: ['All personnel to complete new safety training by Nov 1st.', 'Conduct safety audit on Nov 5th.']
-  },
-];
+    if (limit) {
+        query = query.limit(limit);
+    }
 
-export const mockComplianceItems: ComplianceItem[] = [
-  { id: 'comp-1', regulation: 'ISO 9001:2015', dueDate: '2023-12-31', status: 'Pending', owner: 'John Doe' },
-  { id: 'comp-2', regulation: 'GDPR Article 30', dueDate: '2023-11-15', status: 'Compliant', owner: 'Jane Smith' },
-  { id: 'comp-3', regulation: 'Local Fire Safety Code', dueDate: '2023-09-30', status: 'Overdue', owner: 'Admin User' },
-];
+    const { data, error } = await query;
+
+    if (error) {
+        console.error('Error fetching documents:', error);
+        return [];
+    }
+
+    // Transform the data to match the Document type
+    return data.map(doc => ({
+        ...doc,
+        uploader: {
+            name: doc.uploader?.name || 'Unknown',
+            avatarUrl: doc.uploader?.avatar_url || 'user-avatar'
+        }
+    })) as Document[];
+}
+
+export async function getDocumentById(id: string) {
+    const supabase = createClient();
+    const { data, error } = await supabase.from('documents').select(`
+        *,
+        uploader:users(*)
+    `).eq('id', id).single();
+    
+    if (error) {
+        console.error('Error fetching document:', error);
+        return null;
+    }
+
+    return {
+        ...data,
+        uploader: {
+            name: data.uploader?.name || 'Unknown',
+            avatarUrl: data.uploader?.avatar_url || 'user-avatar'
+        }
+    } as Document;
+}
+
+
+export async function getComplianceItems() {
+    const supabase = createClient();
+    const { data, error } = await supabase.from('compliance_items').select(`
+        *,
+        owner:users(name)
+    `);
+
+    if (error) {
+        console.error('Error fetching compliance items:', error);
+        return [];
+    }
+    
+    return data.map(item => ({
+        ...item,
+        owner: item.owner?.name || 'Unassigned'
+    })) as ComplianceItem[];
+}
+
+export async function getUsers() {
+    const supabase = createClient();
+    const { data, error } = await supabase.from('users').select('*');
+    if (error) {
+        console.error('Error fetching users:', error);
+        return [];
+    }
+    return data as User[];
+}
+
+export async function getDashboardStats() {
+    const supabase = createClient();
+    const { data: total, error: totalError } = await supabase.from('documents').select('id', { count: 'exact', head: true });
+    const { data: pending, error: pendingError } = await supabase.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'In Review');
+    const { data: approved, error: approvedError } = await supabase.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'Approved');
+    const { data: archived, error: archivedError } = await supabase.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'Archived');
+
+    if(totalError || pendingError || approvedError || archivedError) {
+        console.error("Error fetching stats", { totalError, pendingError, approvedError, archivedError });
+    }
+
+    return {
+        totalDocuments: total || 0,
+        pendingReview: pending || 0,
+        approved: approved || 0,
+        archived: archived || 0
+    }
+}

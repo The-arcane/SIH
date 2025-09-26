@@ -1,12 +1,11 @@
-import { mockDocuments } from "@/lib/data"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Separator } from "@/components/ui/separator"
+import type { Document } from "@/lib/types"
 
-export function ActionItems() {
-    const items = mockDocuments
-        .filter(d => d.actionableItems && d.actionableItems.length > 0)
-        .flatMap(d => d.actionableItems?.map(item => ({ docName: d.name, item })))
+export function ActionItems({ documents }: { documents: Document[]}) {
+    const items = documents
+        .flatMap(d => d.actionable_items?.map(item => ({ docName: d.name, item })))
         .slice(0, 5);
 
     return (
@@ -17,7 +16,7 @@ export function ActionItems() {
             </CardHeader>
             <CardContent>
                 <div className="space-y-4">
-                    {items.map((action, index) => (
+                    {items.length > 0 ? items.map((action, index) => (
                         <div key={index}>
                             <div className="flex items-start gap-3">
                                 <Checkbox id={`action-${index}`} className="mt-1" />
@@ -28,7 +27,7 @@ export function ActionItems() {
                             </div>
                             {index < items.length - 1 && <Separator className="mt-4" />}
                         </div>
-                    ))}
+                    )) : <p className="text-sm text-muted-foreground">No action items found in recent documents.</p>}
                 </div>
             </CardContent>
         </Card>

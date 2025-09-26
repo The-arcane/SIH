@@ -3,12 +3,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { mockUsers } from "@/lib/data";
+import { getUsers } from "@/lib/data";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { getPlaceholderImage } from "@/lib/placeholder-images";
+import { createClient } from "@/lib/supabase/server";
+import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    const users = await getUsers();
+    const currentUser = users.find(u => u.id === user?.id);
+
     return (
         <div className="space-y-6">
              <div className="space-y-1">
@@ -30,11 +38,11 @@ export default function SettingsPage() {
                         <CardContent className="space-y-4 max-w-md">
                              <div className="space-y-2">
                                 <Label htmlFor="name">Name</Label>
-                                <Input id="name" defaultValue="Admin User" />
+                                <Input id="name" defaultValue={currentUser?.name || ''} />
                             </div>
                              <div className="space-y-2">
                                 <Label htmlFor="email">Email</Label>
-                                <Input id="email" type="email" defaultValue="admin@kmrl.co.in" readOnly />
+                                <Input id="email" type="email" defaultValue={currentUser?.email || ''} readOnly />
                             </div>
                             <Button>Save Changes</Button>
                         </CardContent>
@@ -47,6 +55,7 @@ export default function SettingsPage() {
                             <CardDescription>Manage users and their roles in the system.</CardDescription>
                         </CardHeader>
                         <CardContent>
+                            <Suspense fallback={<Skeleton className="h-64" />}>
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -57,15 +66,16 @@ export default function SettingsPage() {
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {mockUsers.map(user => {
-                                        const image = getPlaceholderImage(user.avatarUrl);
+                                    {users.map(user => {
+                                        const image = getPlaceholderImage(user.avatar_url || 'user-avatar');
+                                        const fallback = user.name ? user.name.slice(0,2) : '??';
                                         return (
                                         <TableRow key={user.id}>
                                             <TableCell>
                                                 <div className="flex items-center gap-3">
                                                     <Avatar>
                                                         <AvatarImage src={image?.imageUrl} data-ai-hint={image?.imageHint} />
-                                                        <AvatarFallback>{user.name.slice(0,2)}</AvatarFallback>
+                                                        <AvatarFallback>{fallback}</AvatarFallback>
                                                     </Avatar>
                                                     <div>
                                                         <p className="font-medium">{user.name}</p>
@@ -82,6 +92,7 @@ export default function SettingsPage() {
                                     )})}
                                 </TableBody>
                             </Table>
+                            </Suspense>
                         </CardContent>
                     </Card>
                 </TabsContent>

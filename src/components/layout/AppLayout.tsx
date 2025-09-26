@@ -30,7 +30,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,6 +45,8 @@ import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { getPlaceholderImage } from '@/lib/placeholder-images';
+import type { User } from '@supabase/supabase-js';
+import { createClient } from '@/lib/supabase/client';
 
 const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -53,12 +55,24 @@ const navItems = [
   { href: '/knowledge-base', label: 'Knowledge Base', icon: Library },
 ];
 
-export function AppLayout({ children }: { children: React.ReactNode }) {
+export function AppLayout({ children, user }: { children: React.ReactNode, user: User | null }) {
   const pathname = usePathname();
   
-  // Hide layout for login page
-  if (pathname === '/login') {
+  if (pathname === '/login' || pathname === '/signup') {
     return <main className="flex-1 p-4 sm:p-6">{children}</main>;
+  }
+
+  if (!user && pathname !== '/login' && pathname !== '/signup') {
+      // In a real app, you'd probably want a redirect here
+      // For now, we'll just show a simple message or a login button.
+      return (
+        <div className="flex flex-col items-center justify-center h-screen">
+          <p>Please log in to access the application.</p>
+          <Button asChild className="mt-4">
+            <Link href="/login">Login</Link>
+          </Button>
+        </div>
+      );
   }
 
 
@@ -103,7 +117,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             </SidebarMenuItem>
           </SidebarMenu>
           <Separator className="my-2" />
-          <UserDropdown />
+          <UserDropdown user={user} />
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
@@ -135,9 +149,22 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-function UserDropdown() {
+function UserDropdown({ user }: { user: User | null }) {
   const { state } = useSidebar();
+  const router = useRouter();
+  const supabase = createClient();
   const avatar = getPlaceholderImage('user-avatar');
+  
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.push('/login');
+    router.refresh();
+  };
+  
+  const userName = user?.user_metadata?.full_name || "User";
+  const userEmail = user?.email || "user@example.com";
+  const userAvatarUrl = user?.user_metadata?.avatar_url;
+  const fallback = userName ? userName.slice(0, 2).toUpperCase() : 'AD';
 
   return (
     <DropdownMenu>
@@ -145,12 +172,12 @@ function UserDropdown() {
             <Button variant="ghost" className={cn("w-full justify-start text-left p-2 h-auto", state === 'collapsed' && "justify-center aspect-square p-0")}>
                  <div className="flex items-center gap-3 w-full">
                     <Avatar className="h-8 w-8">
-                        <AvatarImage src={avatar?.imageUrl} data-ai-hint={avatar?.imageHint} />
-                        <AvatarFallback>AD</AvatarFallback>
+                        <AvatarImage src={userAvatarUrl || avatar?.imageUrl} data-ai-hint={avatar?.imageHint} />
+                        <AvatarFallback>{fallback}</AvatarFallback>
                     </Avatar>
                     <div className={cn("flex-1 overflow-hidden", state === 'collapsed' && 'hidden')}>
-                        <p className="font-semibold text-sm truncate">Admin User</p>
-                        <p className="text-xs text-muted-foreground truncate">admin@kmrl.co.in</p>
+                        <p className="font-semibold text-sm truncate">{userName}</p>
+                        <p className="text-xs text-muted-foreground truncate">{userEmail}</p>
                     </div>
                     <ChevronDown className={cn("h-4 w-4 text-muted-foreground ml-auto", state === 'collapsed' && 'hidden')} />
                 </div>
@@ -172,12 +199,19 @@ function UserDropdown() {
                 </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-                 <Link href="/login">
-                    <LogIn className="mr-2 h-4 w-4" />
-                    <span>Login</span>
+             {user ? (
+              <DropdownMenuItem onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                <span>Logout</span>
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem asChild>
+                <Link href="/login">
+                  <LogIn className="mr-2 h-4 w-4" />
+                  <span>Login</span>
                 </Link>
-            </DropdownMenuItem>
+              </DropdownMenuItem>
+            )}
         </DropdownMenuContent>
     </DropdownMenu>
   )

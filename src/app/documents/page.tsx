@@ -1,10 +1,16 @@
 import { DocumentTable } from "@/components/documents/DocumentTable";
-import { mockDocuments } from "@/lib/data";
+import { getDocuments } from "@/lib/data";
+import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export default function DocumentsPage() {
+export default async function DocumentsPage() {
+    const documents = await getDocuments();
+
     return (
         <div>
-            <DocumentTable documents={mockDocuments} />
+            <Suspense fallback={<Skeleton className="h-[400px] w-full" />}>
+                <DocumentTable documents={documents} />
+            </Suspense>
         </div>
     )
 }
