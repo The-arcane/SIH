@@ -1,6 +1,5 @@
 import type { Document, ComplianceItem, User } from './types';
 import { createClient } from './supabase/server';
-import pdf from 'pdf-parse';
 
 export async function getDocuments(limit?: number): Promise<Document[]> {
     const supabase = createClient();
@@ -128,6 +127,7 @@ export async function getDashboardStats() {
 
 
 export async function getDocumentContent(fileUrl: string): Promise<string> {
+    const pdf = (await import('pdf-parse')).default;
     const supabase = createClient();
     
     const url = new URL(fileUrl);
