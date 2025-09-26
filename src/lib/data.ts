@@ -26,14 +26,20 @@ export async function getDocuments(limit?: number): Promise<Document[]> {
         return [];
     }
 
-    return data.map(doc => ({
-        ...doc,
-        uploader: {
-            id: doc.uploader?.id || '',
-            name: doc.uploader?.name || 'Unknown',
-            avatarUrl: doc.uploader?.avatar_url || 'user-avatar'
-        }
-    })) as Document[];
+    // The result from Supabase for a joined table can be an array or an object.
+    // The type system expects a single uploader object, but if the relationship is one-to-many, 
+    // it might return an array. Let's handle both cases gracefully.
+    return data.map(doc => {
+        const uploaderData = Array.isArray(doc.uploader) ? doc.uploader[0] : doc.uploader;
+        return {
+            ...doc,
+            uploader: {
+                id: uploaderData?.id || '',
+                name: uploaderData?.name || 'Unknown',
+                avatarUrl: uploaderData?.avatar_url || 'user-avatar'
+            }
+        };
+    }) as Document[];
 }
 
 export async function getDocumentById(id: string): Promise<Document | null> {
@@ -56,13 +62,14 @@ export async function getDocumentById(id: string): Promise<Document | null> {
     }
 
     const doc = data;
+    const uploaderData = Array.isArray(doc.uploader) ? doc.uploader[0] : doc.uploader;
 
     return {
         ...doc,
         uploader: {
-            id: doc.uploader?.id || '',
-            name: doc.uploader?.name || 'Unknown',
-            avatarUrl: doc.uploader?.avatar_url || 'user-avatar'
+            id: uploaderData?.id || '',
+            name: uploaderData?.name || 'Unknown',
+            avatarUrl: uploaderData?.avatar_url || 'user-avatar'
         }
     } as Document;
 }
@@ -80,10 +87,13 @@ export async function getComplianceItems(): Promise<ComplianceItem[]> {
         return [];
     }
     
-    return data.map(item => ({
-        ...item,
-        owner: item.owner?.name || 'Unassigned'
-    })) as ComplianceItem[];
+    return data.map(item => {
+        const ownerData = Array.isArray(item.owner) ? item.owner[0] : item.owner;
+        return {
+            ...item,
+            owner: ownerData?.name || 'Unassigned'
+        }
+    }) as ComplianceItem[];
 }
 
 export async function getUsers(): Promise<User[]> {
