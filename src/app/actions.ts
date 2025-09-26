@@ -91,9 +91,8 @@ export type AnalysisResult = {
 };
 
 async function getFileContent(file: File): Promise<string> {
-    const pdf = (await import('pdf-parse')).default;
-
     if (file.type === 'application/pdf') {
+        const pdf = (await import('pdf-parse')).default;
         try {
             const buffer = await file.arrayBuffer();
             const pdfData = await pdf(Buffer.from(buffer));
