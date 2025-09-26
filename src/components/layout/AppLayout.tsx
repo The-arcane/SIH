@@ -26,6 +26,7 @@ import {
   Bell,
   Search,
   LogIn,
+  Bot,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,7 @@ import { NewDocumentDialog } from '../documents/NewDocumentDialog';
 const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/documents', label: 'Documents', icon: FileText, badge: '3' },
+  { href: '/analysis', label: 'Analysis', icon: Bot },
   { href: '/compliance', label: 'Compliance', icon: ShieldCheck },
   { href: '/knowledge-base', label: 'Knowledge Base', icon: Library },
 ];

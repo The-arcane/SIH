@@ -1,4 +1,3 @@
-import { AiAnalysis } from "@/components/documents/AiAnalysis";
 import { DocumentViewer } from "@/components/documents/DocumentViewer";
 import { getDocumentById, getDocumentContent } from "@/lib/data";
 import { notFound } from "next/navigation";
@@ -34,34 +33,29 @@ export default async function DocumentDetailPage({ params }: { params: { id: str
   const uploaderImage = getPlaceholderImage(document.uploader.avatarUrl);
 
   return (
-    <div className="grid lg:grid-cols-2 gap-6 h-full">
-        <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-                <Badge variant={statusVariant(document.status)} className="w-fit">{document.status}</Badge>
-                <h1 className="text-3xl font-bold">{document.name}</h1>
-                <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
-                    <div className="flex items-center gap-2">
-                        <Avatar className="h-6 w-6">
-                            <AvatarImage src={uploaderImage?.imageUrl} data-ai-hint={uploaderImage?.imageHint} />
-                            <AvatarFallback>{document.uploader.name.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <span>{document.uploader.name}</span>
-                    </div>
-                    <span>•</span>
-                    <span>Uploaded on {new Date(document.uploaded_at).toLocaleDateString()}</span>
-                    <span>•</span>
-                    <span>{document.department} Department</span>
+    <div className="flex flex-col gap-4 h-full">
+        <div className="flex flex-col gap-2">
+            <Badge variant={statusVariant(document.status)} className="w-fit">{document.status}</Badge>
+            <h1 className="text-3xl font-bold">{document.name}</h1>
+            <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
+                <div className="flex items-center gap-2">
+                    <Avatar className="h-6 w-6">
+                        <AvatarImage src={uploaderImage?.imageUrl} data-ai-hint={uploaderImage?.imageHint} />
+                        <AvatarFallback>{document.uploader.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <span>{document.uploader.name}</span>
                 </div>
+                <span>•</span>
+                <span>Uploaded on {new Date(document.uploaded_at).toLocaleDateString()}</span>
+                <span>•</span>
+                <span>{document.department} Department</span>
             </div>
-            <DocumentViewer 
-                content={documentContent} 
-                downloadUrl={document.file_path} // Use the file_path directly as it's now a full URL
-                fileName={document.name}
-            />
         </div>
-        <div>
-            <AiAnalysis document={document} content={documentContent || ''} />
-        </div>
+        <DocumentViewer 
+            content={documentContent} 
+            downloadUrl={document.file_path}
+            fileName={document.name}
+        />
     </div>
   );
 }

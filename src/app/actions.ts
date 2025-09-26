@@ -4,6 +4,18 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import type { Document } from '@/lib/types';
+import {
+  summarizeUploadedDocument,
+  type SummarizeUploadedDocumentOutput,
+} from '@/ai/flows/summarize-uploaded-document';
+import {
+  identifyActionableItems,
+  type IdentifyActionableItemsOutput,
+} from '@/ai/flows/identify-actionable-items';
+import {
+  categorizeDocumentByDepartment,
+  type CategorizeDocumentByDepartmentOutput,
+} from '@/ai/flows/categorize-document-by-department';
 
 export async function createDocument(formData: FormData) {
   const cookieStore = cookies();
@@ -70,4 +82,62 @@ export async function createDocument(formData: FormData) {
   revalidatePath('/documents');
   revalidatePath(`/documents/${data.id}`);
   return { id: data.id };
+}
+
+export type AnalysisResult = {
+  summary: SummarizeUploadedDocumentOutput;
+  actionableItems: IdentifyActionableItemsOutput;
+  category: CategorizeDocumentByDepartmentOutput;
+};
+
+async function getFileContent(file: File): Promise<string> {
+    const pdf = (await import('pdf-parse')).default;
+
+    if (file.type === 'application/pdf') {
+        try {
+            const buffer = await file.arrayBuffer();
+            const pdfData = await pdf(Buffer.from(buffer));
+            return pdfData.text;
+        } catch (pdfError) {
+            console.error('Error parsing PDF:', pdfError);
+            throw new Error("Could not parse PDF content.");
+        }
+    } else {
+        return file.text();
+    }
+}
+
+export async function analyzeDocument(formData: FormData): Promise<{data: AnalysisResult | null; error: string | null}> {
+  const file = formData.get('file') as File;
+
+  if (!file || file.size === 0) {
+    return { data: null, error: 'A file is required for analysis.' };
+  }
+
+  try {
+    const documentText = await getFileContent(file);
+    
+    if (!documentText.trim()) {
+        return { data: null, error: 'The document appears to be empty or could not be read.' };
+    }
+
+    // Run AI flows in parallel
+    const [summaryResult, actionsResult, categoryResult] = await Promise.all([
+      summarizeUploadedDocument({ documentContent: documentText }),
+      identifyActionableItems({ documentText: documentText }),
+      categorizeDocumentByDepartment({ documentText: documentText })
+    ]);
+    
+    return {
+      data: {
+        summary: summaryResult,
+        actionableItems: actionsResult,
+        category: categoryResult,
+      },
+      error: null
+    };
+  } catch (e: any) {
+    console.error("Analysis action failed:", e);
+    return { data: null, error: e.message || 'An unexpected error occurred during analysis.' };
+  }
 }
