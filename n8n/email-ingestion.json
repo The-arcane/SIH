@@ -82,7 +82,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 3,
       "position": [
-        500,
+        720,
         340
       ],
       "id": "18f9e612-9c17-4f25-83f5-081077e62a1c",
@@ -114,7 +114,7 @@
             },
             {
               "name": "publicUrl",
-              "value": "={{ $node[\"Upload to Supabase Storage\"].json.publicUrl }}"
+              "value": "={{ $json.publicUrl }}"
             },
             {
               "name": "source",
@@ -128,7 +128,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 3,
       "position": [
-        960,
+        1180,
         340
       ],
       "id": "a9042b58-e30d-4592-9a03-7b43ac038b7e",
@@ -151,7 +151,7 @@
       "type": "n8n-nodes-base.openAi",
       "typeVersion": 1,
       "position": [
-        740,
+        960,
         340
       ],
       "id": "b18b6245-8f55-4e0d-b552-32b0051e847c",
@@ -347,5 +347,3 @@
     }
   }
 }
-
-    
