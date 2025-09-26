@@ -1,4 +1,4 @@
-import type { Document, ComplianceItem, User } from './types';
+import type { Document, ComplianceItem, User, AuditLog } from './types';
 import { createClient } from './supabase/server';
 
 export async function getDocuments(limit?: number): Promise<Document[]> {
@@ -179,4 +179,36 @@ export async function getDocumentContent(fileUrl: string): Promise<string> {
     }
     
     return "";
+}
+
+export async function getAuditTrailForDocument(documentId: string): Promise<AuditLog[]> {
+    const supabase = createClient();
+    const { data, error } = await supabase
+        .from('audit_trail')
+        .select(`
+            id,
+            timestamp: created_at,
+            action,
+            details,
+            user:users (id, name, avatar_url)
+        `)
+        .eq('document_id', documentId)
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        console.error('Error fetching audit trail:', error);
+        return [];
+    }
+
+    return data.map((log: any) => {
+        const userData = Array.isArray(log.user) ? log.user[0] : log.user;
+        return {
+            ...log,
+            user: {
+                id: userData?.id || '',
+                name: userData?.name || 'System',
+                avatarUrl: userData?.avatar_url || 'user-avatar'
+            }
+        };
+    }) as AuditLog[];
 }

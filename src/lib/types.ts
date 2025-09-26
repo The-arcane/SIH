@@ -31,3 +31,15 @@ export type User = {
   avatar_url: string;
   department?: Document['department'];
 };
+
+export type AuditLog = {
+  id: string;
+  timestamp: string;
+  action: string;
+  details: string;
+  user: {
+    id: string;
+    name: string;
+    avatarUrl: string;
+  };
+};

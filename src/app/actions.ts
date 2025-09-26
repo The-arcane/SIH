@@ -79,6 +79,14 @@ export async function createDocument(formData: FormData) {
     return { error: `Failed to create document record: ${dbError.message}` };
   }
 
+  // Add to audit trail
+  await supabase.from('audit_trail').insert({
+    document_id: data.id,
+    user_id: user.id,
+    action: 'CREATE',
+    details: `Document "${name}" was uploaded.`
+  });
+
   revalidatePath('/documents');
   revalidatePath(`/documents/${data.id}`);
   return { id: data.id };
@@ -162,6 +170,8 @@ export async function updateDocumentWithAnalysis(payload: {
   const cookieStore = cookies();
   const supabase = createClient(cookieStore);
 
+  const { data: { user } } = await supabase.auth.getUser();
+
   const { error } = await supabase
     .from('documents')
     .update({
@@ -176,6 +186,15 @@ export async function updateDocumentWithAnalysis(payload: {
   if (error) {
     console.error('Error updating document with analysis:', error);
     return { error: 'Failed to save analysis results.' };
+  }
+
+  if (user) {
+    await supabase.from('audit_trail').insert({
+      document_id: documentId,
+      user_id: user.id,
+      action: 'ANALYZE',
+      details: 'AI analysis completed (summary, actions, category).'
+    });
   }
 
   revalidatePath('/documents');
