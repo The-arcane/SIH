@@ -1,1 +1,7 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/identify-actionable-items.ts';
+import '@/ai/flows/translate-document-summary.ts';
+import '@/ai/flows/categorize-document-by-department.ts';
+import '@/ai/flows/summarize-uploaded-document.ts';
