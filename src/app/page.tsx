@@ -5,11 +5,13 @@ import { getDashboardStats, getDocuments } from '@/lib/data';
 import { FileText, AlertTriangle, CheckCircle, Archive } from 'lucide-react';
 import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DepartmentChart } from '@/components/dashboard/DepartmentChart';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 
 export default async function DashboardPage() {
   const stats = await getDashboardStats();
   const recentDocuments = await getDocuments(5);
-  const documentsWithActions = recentDocuments.filter(d => d.actionableItems && d.actionableItems.length > 0);
+  const documentsWithActions = recentDocuments.filter(d => d.actionable_items && d.actionable_items.length > 0);
 
   return (
     <div className="space-y-6">
@@ -27,18 +29,33 @@ export default async function DashboardPage() {
             <StatCard title="Archived" value={stats.archived.toString()} icon={Archive} variant="muted" />
         </Suspense>
       </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <div className="lg:col-span-3">
             <Suspense fallback={<Skeleton className="h-96" />}>
                 <RecentDocuments documents={recentDocuments} />
             </Suspense>
         </div>
-        <div>
+        <div className="lg:col-span-2">
+           <Suspense fallback={<Skeleton className="h-96" />}>
+             <Card>
+                <CardHeader>
+                    <CardTitle>Documents by Department</CardTitle>
+                    <CardDescription>Distribution of documents across all departments.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <DepartmentChart data={stats.departmentCounts} />
+                </CardContent>
+            </Card>
+           </Suspense>
+        </div>
+      </div>
+       <div className="grid grid-cols-1 gap-6">
+         <div>
             <Suspense fallback={<Skeleton className="h-96" />}>
                 <ActionItems documents={documentsWithActions} />
             </Suspense>
         </div>
-      </div>
+       </div>
     </div>
   );
 }

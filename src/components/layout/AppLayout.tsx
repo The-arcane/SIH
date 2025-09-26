@@ -27,6 +27,7 @@ import {
   Search,
   LogIn,
   Bot,
+  BarChart3,
 } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -40,7 +41,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Badge } from '@/components/ui/badge';
 import { useSidebar } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -52,29 +52,32 @@ import { NewDocumentDialog } from '../documents/NewDocumentDialog';
 
 const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/documents', label: 'Documents', icon: FileText, badge: '3' },
-  { href: '/analysis', label: 'Analysis', icon: Bot },
+  { href: '/documents', label: 'Documents', icon: FileText },
+  { href: '/analysis', label: 'AI Analysis', icon: Bot },
   { href: '/compliance', label: 'Compliance', icon: ShieldCheck },
   { href: '/knowledge-base', label: 'Knowledge Base', icon: Library },
+  { href: '/reports', label: 'Reports', icon: BarChart3 },
 ];
 
 export function AppLayout({ children, user }: { children: React.ReactNode, user: User | null }) {
   const pathname = usePathname();
   const [isNewDocModalOpen, setIsNewDocModalOpen] = React.useState(false);
   
-  if (pathname === '/login' || pathname === '/signup') {
+  const loginPaths = ['/login', '/signup'];
+  if (loginPaths.includes(pathname)) {
     return <main className="flex-1 p-4 sm:p-6">{children}</main>;
   }
 
-  if (!user && pathname !== '/login' && pathname !== '/signup') {
-      // In a real app, you'd probably want a redirect here
-      // For now, we'll just show a simple message or a login button.
+  if (!user && !loginPaths.includes(pathname)) {
       return (
-        <div className="flex flex-col items-center justify-center h-screen">
-          <p>Please log in to access the application.</p>
-          <Button asChild className="mt-4">
-            <Link href="/login">Login</Link>
-          </Button>
+        <div className="flex flex-col items-center justify-center h-screen bg-background">
+          <div className="text-center">
+            <h1 className="text-2xl font-semibold">Access Denied</h1>
+            <p className="text-muted-foreground mt-2">Please log in to access the SMARTDOC platform.</p>
+            <Button asChild className="mt-4">
+              <Link href="/login">Login</Link>
+            </Button>
+          </div>
         </div>
       );
   }
@@ -86,9 +89,9 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user:
         <SidebarHeader>
           <div className="flex items-center gap-3 p-2">
              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
-                <FileText className="h-6 w-6 text-primary-foreground" />
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 text-primary-foreground"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="m10 10.5 2 2 2-2"/><path d="m10 15.5 2 2 2-2"/></svg>
             </div>
-            <div className="text-lg font-semibold tracking-tighter">SMARTDOC-KMRL</div>
+            <div className="text-lg font-semibold tracking-tighter">SMARTDOC</div>
           </div>
         </SidebarHeader>
         <SidebarContent>
@@ -102,7 +105,6 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user:
                   >
                     <item.icon />
                     <span>{item.label}</span>
-                    {item.badge && <Badge className="ml-auto">{item.badge}</Badge>}
                   </SidebarMenuButton>
                 </Link>
               </SidebarMenuItem>
@@ -125,7 +127,7 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user:
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-background/80 px-4 backdrop-blur-sm sm:px-6">
             <div className="flex items-center gap-2">
                 <SidebarTrigger className="md:hidden" />
                 <h1 className="text-xl font-semibold hidden md:block">
@@ -147,7 +149,7 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user:
                 </Button>
             </div>
         </header>
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 bg-muted/30">{children}</main>
         <NewDocumentDialog open={isNewDocModalOpen} onOpenChange={setIsNewDocModalOpen} />
       </SidebarInset>
     </SidebarProvider>

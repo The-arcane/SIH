@@ -108,20 +108,41 @@ export async function getUsers(): Promise<User[]> {
 
 export async function getDashboardStats() {
     const supabase = createClient();
-    const { count: totalDocuments, error: totalError } = await supabase.from('documents').select('id', { count: 'exact', head: true });
-    const { count: pendingReview, error: pendingError } = await supabase.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'In Review');
-    const { count: approved, error: approvedError } = await supabase.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'Approved');
-    const { count: archived, error: archivedError } = await supabase.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'Archived');
+    
+    // Fetch all documents once
+    const { data: documents, error: documentsError } = await supabase.from('documents').select('status,department');
 
-    if(totalError || pendingError || approvedError || archivedError) {
-        console.error("Error fetching stats", { totalError, pendingError, approvedError, archivedError });
+    if(documentsError) {
+        console.error("Error fetching documents for stats", documentsError);
+        return {
+            totalDocuments: 0,
+            pendingReview: 0,
+            approved: 0,
+            archived: 0,
+            departmentCounts: []
+        }
     }
+    
+    const totalDocuments = documents.length;
+    const pendingReview = documents.filter(d => d.status === 'In Review').length;
+    const approved = documents.filter(d => d.status === 'Approved').length;
+    const archived = documents.filter(d => d.status === 'Archived').length;
+
+    const departmentCountsMap = documents.reduce((acc, doc) => {
+        if (doc.department) {
+            acc[doc.department] = (acc[doc.department] || 0) + 1;
+        }
+        return acc;
+    }, {} as Record<string, number>);
+
+    const departmentCounts = Object.entries(departmentCountsMap).map(([name, count]) => ({ name, documents: count }));
 
     return {
-        totalDocuments: totalDocuments || 0,
-        pendingReview: pendingReview || 0,
-        approved: approved || 0,
-        archived: archived || 0
+        totalDocuments,
+        pendingReview,
+        approved,
+        archived,
+        departmentCounts
     }
 }
 
@@ -151,13 +172,11 @@ export async function getDocumentContent(fileUrl: string): Promise<string> {
     }
 
     // This function will now only handle text-based files for previews.
-    // PDF parsing is handled in the analyzeDocument action.
     const isTextBased = filePath.toLowerCase().endsWith('.txt') || filePath.toLowerCase().endsWith('.md');
 
     if (isTextBased) {
        return data.text();
     }
     
-    // For other file types, we don't attempt to render content here for preview.
     return "";
 }
