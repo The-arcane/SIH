@@ -77,7 +77,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <SidebarMenu>
             {navItems.map((item) => (
               <SidebarMenuItem key={item.href}>
-                <Link href={item.href} legacyBehavior passHref>
+                <Link href={item.href}>
                   <SidebarMenuButton
                     isActive={pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))}
                     tooltip={item.label}
@@ -94,7 +94,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <SidebarFooter>
           <SidebarMenu>
             <SidebarMenuItem>
-              <Link href="/settings" legacyBehavior passHref>
+              <Link href="/settings">
                 <SidebarMenuButton isActive={pathname.startsWith('/settings')} tooltip="Settings">
                   <Settings />
                   <span>Settings</span>
@@ -159,25 +159,25 @@ function UserDropdown() {
         <DropdownMenuContent className="w-56 mb-2" side="top" align="start">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <Link href="/settings">
-                <DropdownMenuItem>
+            <DropdownMenuItem asChild>
+                <Link href="/settings">
                     <UserCircle className="mr-2 h-4 w-4" />
                     <span>Profile</span>
-                </DropdownMenuItem>
-            </Link>
-            <Link href="/settings">
-                <DropdownMenuItem>
+                </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+                <Link href="/settings">
                     <Settings className="mr-2 h-4 w-4" />
                     <span>Settings</span>
-                </DropdownMenuItem>
-            </Link>
+                </Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
-             <Link href="/login">
-                <DropdownMenuItem>
+            <DropdownMenuItem asChild>
+                 <Link href="/login">
                     <LogIn className="mr-2 h-4 w-4" />
                     <span>Login</span>
-                </DropdownMenuItem>
-            </Link>
+                </Link>
+            </DropdownMenuItem>
         </DropdownMenuContent>
     </DropdownMenu>
   )
