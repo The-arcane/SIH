@@ -1,6 +1,6 @@
 import { AiAnalysis } from "@/components/documents/AiAnalysis";
 import { DocumentViewer } from "@/components/documents/DocumentViewer";
-import { getDocumentById, getDocumentContent, getDocumentPublicUrl } from "@/lib/data";
+import { getDocumentById, getDocumentContent } from "@/lib/data";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,12 +17,9 @@ export default async function DocumentDetailPage({ params }: { params: { id: str
   const isPreviewable = document.file_path.endsWith('.txt') || document.file_path.endsWith('.md');
   
   let documentContent: string | null = null;
-  let publicURL: string | null = null;
-
+  
   if (isPreviewable) {
     documentContent = await getDocumentContent(document.file_path);
-  } else {
-    publicURL = await getDocumentPublicUrl(document.file_path);
   }
   
   const statusVariant = (status: Document['status']) => {
@@ -58,7 +55,7 @@ export default async function DocumentDetailPage({ params }: { params: { id: str
             </div>
             <DocumentViewer 
                 content={documentContent} 
-                downloadUrl={publicURL} 
+                downloadUrl={document.file_path} // Use the file_path directly as it's now a full URL
                 fileName={document.name}
             />
         </div>

@@ -126,10 +126,17 @@ export async function getDashboardStats() {
 }
 
 
-export async function getDocumentContent(filePath: string): Promise<string> {
+export async function getDocumentContent(fileUrl: string): Promise<string> {
     const supabase = createClient();
-    // For non-text files, this will be garbled. A real app would need more robust handling.
-    // We now only call this for .txt and .md files.
+    
+    // We need to extract the path from the full URL to use the download API
+    const url = new URL(fileUrl);
+    const filePath = decodeURIComponent(url.pathname.split('/documents/')[1]);
+
+    if (!filePath) {
+        return "Error: Could not determine file path from URL.";
+    }
+
     const { data, error } = await supabase.storage.from('documents').download(filePath);
 
     if (error) {
@@ -138,16 +145,4 @@ export async function getDocumentContent(filePath: string): Promise<string> {
     }
 
     return data.text();
-}
-
-export async function getDocumentPublicUrl(filePath: string): Promise<string | null> {
-    const supabase = createClient();
-    const { data } = supabase.storage.from('documents').getPublicUrl(filePath);
-
-    if (!data) {
-        console.error('Error getting public URL for document');
-        return null;
-    }
-
-    return data.publicUrl;
 }

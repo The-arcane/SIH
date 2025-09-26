@@ -39,6 +39,15 @@ export async function createDocument(formData: FormData) {
     return { error: `Failed to upload file: ${storageError.message}` };
   }
   
+  // Get public URL for the uploaded file
+  const { data: urlData } = supabase.storage.from('documents').getPublicUrl(filePath);
+  
+  if (!urlData) {
+      // Attempt to delete the file from storage if we can't get the URL
+      await supabase.storage.from('documents').remove([filePath]);
+      return { error: 'Failed to get public URL for the document.' };
+  }
+
   // Create document record in the database
   const { data, error: dbError } = await supabase
     .from('documents')
@@ -46,7 +55,7 @@ export async function createDocument(formData: FormData) {
       name,
       department,
       uploader_id: user.id,
-      file_path: filePath,
+      file_path: urlData.publicUrl, // Store the full public URL
     })
     .select('id')
     .single();
