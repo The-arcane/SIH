@@ -9,3 +9,4 @@ import '@/ai/flows/summarize-uploaded-document.ts';
 import '@/ai/flows/generate-embedding.ts';
 import '@/ai/flows/search-documents.ts';
 import '@/ai/flows/verify-signature-and-stamp.ts';
+import '@/ai/flows/search-and-answer.ts';

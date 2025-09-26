@@ -5,6 +5,7 @@ import { FileText, Archive } from "lucide-react";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Document } from "@/lib/types";
+import { SearchAndAnswer } from "@/components/knowledge-base/SearchAndAnswer";
 
 // Mock data to display until the database is populated
 const mockDocuments: Document[] = [
@@ -56,6 +57,9 @@ export default async function KnowledgeBasePage() {
                 <h1 className="text-2xl font-bold">Knowledge Base</h1>
                 <p className="text-muted-foreground">Searchable archive of all finalized and approved documents.</p>
             </div>
+
+            <SearchAndAnswer />
+
             <Suspense fallback={<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-28" />)}
             </div>}>

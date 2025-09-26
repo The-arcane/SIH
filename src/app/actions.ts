@@ -22,6 +22,7 @@ import {
 } from '@/ai/flows/verify-signature-and-stamp';
 import { generateEmbedding } from '@/ai/flows/generate-embedding';
 import { searchDocuments } from '@/ai/flows/search-documents';
+import { searchAndAnswer, type SearchAndAnswerOutput } from '@/ai/flows/search-and-answer';
 
 async function fileToDataURI(file: File): Promise<string> {
     const arrayBuffer = await file.arrayBuffer();
@@ -244,5 +245,12 @@ export async function performSearch(query: string) {
   if (!query) return [];
 
   const results = await searchDocuments({ query });
+  return results;
+}
+
+export async function performSearchAndAnswer(query: string): Promise<SearchAndAnswerOutput> {
+  if (!query) return { answer: 'Please provide a question.', sources: [] };
+
+  const results = await searchAndAnswer({ query });
   return results;
 }
