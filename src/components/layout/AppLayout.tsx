@@ -47,6 +47,7 @@ import { Separator } from '@/components/ui/separator';
 import { getPlaceholderImage } from '@/lib/placeholder-images';
 import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
+import { NewDocumentDialog } from '../documents/NewDocumentDialog';
 
 const navItems = [
   { href: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -57,6 +58,7 @@ const navItems = [
 
 export function AppLayout({ children, user }: { children: React.ReactNode, user: User | null }) {
   const pathname = usePathname();
+  const [isNewDocModalOpen, setIsNewDocModalOpen] = React.useState(false);
   
   if (pathname === '/login' || pathname === '/signup') {
     return <main className="flex-1 p-4 sm:p-6">{children}</main>;
@@ -137,13 +139,14 @@ export function AppLayout({ children, user }: { children: React.ReactNode, user:
                     <Bell className="h-4 w-4" />
                     <span className="sr-only">Notifications</span>
                 </Button>
-                <Button>
+                <Button onClick={() => setIsNewDocModalOpen(true)}>
                     <PlusCircle className="mr-2 h-4 w-4" />
                     New Document
                 </Button>
             </div>
         </header>
         <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <NewDocumentDialog open={isNewDocModalOpen} onOpenChange={setIsNewDocModalOpen} />
       </SidebarInset>
     </SidebarProvider>
   );
