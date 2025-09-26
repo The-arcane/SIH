@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Button } from "@/components/ui/button"
-import { Download, FileWarning } from "lucide-react"
+import { ExternalLink, FileWarning } from "lucide-react"
 
 type DocumentViewerProps = {
   content: string | null
@@ -9,7 +9,7 @@ type DocumentViewerProps = {
   fileName: string
 }
 
-export function DocumentViewer({ content, downloadUrl, fileName }: DocumentViewerProps) {
+export function DocumentViewer({ content, downloadUrl }: DocumentViewerProps) {
   if (content) {
     return (
       <Card className="flex-1">
@@ -30,13 +30,13 @@ export function DocumentViewer({ content, downloadUrl, fileName }: DocumentViewe
         <FileWarning className="mx-auto h-12 w-12 text-muted-foreground" />
         <h3 className="mt-4 text-lg font-medium">Preview not available</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          A preview for this file type is not supported.
+          The extracted text will be used for AI analysis.
         </p>
         {downloadUrl && (
           <Button asChild className="mt-6">
-            <a href={downloadUrl} download={fileName}>
-              <Download className="mr-2" />
-              Download Document
+            <a href={downloadUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="mr-2" />
+              View Original
             </a>
           </Button>
         )}

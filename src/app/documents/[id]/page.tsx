@@ -14,7 +14,7 @@ export default async function DocumentDetailPage({ params }: { params: { id: str
     notFound();
   }
 
-  const isPreviewable = document.file_path.endsWith('.txt') || document.file_path.endsWith('.md');
+  const isPreviewable = document.file_path.endsWith('.txt') || document.file_path.endsWith('.md') || document.file_path.endsWith('.pdf');
   
   let documentContent: string | null = null;
   

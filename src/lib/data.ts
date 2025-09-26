@@ -1,5 +1,6 @@
 import type { Document, ComplianceItem, User } from './types';
 import { createClient } from './supabase/server';
+import pdf from 'pdf-parse';
 
 export async function getDocuments(limit?: number): Promise<Document[]> {
     const supabase = createClient();
@@ -129,7 +130,6 @@ export async function getDashboardStats() {
 export async function getDocumentContent(fileUrl: string): Promise<string> {
     const supabase = createClient();
     
-    // We need to extract the path from the full URL to use the download API
     const url = new URL(fileUrl);
     const filePath = decodeURIComponent(url.pathname.split('/documents/')[1]);
 
@@ -144,5 +144,18 @@ export async function getDocumentContent(fileUrl: string): Promise<string> {
         return "Error: Could not load document content.";
     }
 
-    return data.text();
+    const isPdf = filePath.toLowerCase().endsWith('.pdf');
+
+    if (isPdf) {
+        try {
+            const buffer = await data.arrayBuffer();
+            const pdfData = await pdf(Buffer.from(buffer));
+            return pdfData.text;
+        } catch (pdfError) {
+            console.error('Error parsing PDF:', pdfError);
+            return "Error: Could not parse PDF content.";
+        }
+    } else {
+        return data.text();
+    }
 }
