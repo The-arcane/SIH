@@ -1,6 +1,6 @@
 import { AiAnalysis } from "@/components/documents/AiAnalysis";
 import { DocumentViewer } from "@/components/documents/DocumentViewer";
-import { getDocumentById, getDocumentContent } from "@/lib/data";
+import { getDocumentById, getDocumentContent, getDocumentPublicUrl } from "@/lib/data";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -14,7 +14,16 @@ export default async function DocumentDetailPage({ params }: { params: { id: str
     notFound();
   }
 
-  const documentContent = await getDocumentContent(document.file_path);
+  const isPreviewable = document.file_path.endsWith('.txt') || document.file_path.endsWith('.md');
+  
+  let documentContent: string | null = null;
+  let publicURL: string | null = null;
+
+  if (isPreviewable) {
+    documentContent = await getDocumentContent(document.file_path);
+  } else {
+    publicURL = await getDocumentPublicUrl(document.file_path);
+  }
   
   const statusVariant = (status: Document['status']) => {
     switch (status) {
@@ -47,10 +56,14 @@ export default async function DocumentDetailPage({ params }: { params: { id: str
                     <span>{document.department} Department</span>
                 </div>
             </div>
-            <DocumentViewer content={documentContent} />
+            <DocumentViewer 
+                content={documentContent} 
+                downloadUrl={publicURL} 
+                fileName={document.name}
+            />
         </div>
         <div>
-            <AiAnalysis document={document} content={documentContent} />
+            <AiAnalysis document={document} content={documentContent || ''} />
         </div>
     </div>
   );

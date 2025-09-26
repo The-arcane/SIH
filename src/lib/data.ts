@@ -129,7 +129,7 @@ export async function getDashboardStats() {
 export async function getDocumentContent(filePath: string): Promise<string> {
     const supabase = createClient();
     // For non-text files, this will be garbled. A real app would need more robust handling.
-    // For now, we assume text-based documents.
+    // We now only call this for .txt and .md files.
     const { data, error } = await supabase.storage.from('documents').download(filePath);
 
     if (error) {
@@ -138,4 +138,16 @@ export async function getDocumentContent(filePath: string): Promise<string> {
     }
 
     return data.text();
+}
+
+export async function getDocumentPublicUrl(filePath: string): Promise<string | null> {
+    const supabase = createClient();
+    const { data } = supabase.storage.from('documents').getPublicUrl(filePath);
+
+    if (!data) {
+        console.error('Error getting public URL for document');
+        return null;
+    }
+
+    return data.publicUrl;
 }

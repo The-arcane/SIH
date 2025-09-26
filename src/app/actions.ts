@@ -59,5 +59,6 @@ export async function createDocument(formData: FormData) {
   }
 
   revalidatePath('/documents');
+  revalidatePath(`/documents/${data.id}`);
   return { id: data.id };
 }
