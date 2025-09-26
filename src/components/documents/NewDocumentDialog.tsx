@@ -1,4 +1,3 @@
-// src/components/documents/NewDocumentDialog.tsx
 'use client'
 
 import * as React from 'react';
@@ -14,7 +13,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -25,6 +23,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import type { Document } from '@/lib/types';
 import { useRouter } from 'next/navigation';
+import { createDocument } from '@/app/actions';
 
 const departments: Document['department'][] = [
   'HR',
@@ -54,22 +53,27 @@ export function NewDocumentDialog({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSubmitting(true);
+    
+    const formData = new FormData(event.currentTarget);
+    const result = await createDocument(formData);
 
-    // TODO: Implement actual document upload and processing logic
-    // For now, we'll just simulate a delay and show a success message.
-
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    if (result.error) {
+        toast({
+            title: 'Submission Failed',
+            description: result.error,
+            variant: 'destructive',
+        });
+    } else {
+        toast({
+          title: 'Document Submitted',
+          description:
+            'Your document is being processed and analyzed. This may take a few moments.',
+        });
+        onOpenChange(false);
+        router.refresh(); 
+    }
 
     setIsSubmitting(false);
-    onOpenChange(false); // Close the dialog
-    toast({
-      title: 'Document Submitted',
-      description:
-        'Your document is being processed and analyzed. This may take a few moments.',
-    });
-
-    // In a real app, you might want to revalidate data
-    router.refresh(); 
   };
 
   return (
@@ -108,13 +112,13 @@ export function NewDocumentDialog({
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="content">Document Content</Label>
-              <Textarea
-                id="content"
-                name="content"
-                placeholder="Paste the document content here, or we'll eventually support file uploads."
-                className="min-h-[200px]"
+              <Label htmlFor="documentFile">Document File</Label>
+              <Input
+                id="documentFile"
+                name="documentFile"
+                type="file"
                 required
+                className="file:text-foreground"
               />
             </div>
           </div>

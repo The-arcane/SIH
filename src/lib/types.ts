@@ -5,10 +5,11 @@ export type Document = {
   status: 'Pending' | 'In Review' | 'Approved' | 'Archived';
   uploaded_at: string;
   uploader: {
+    id: string;
     name: string;
     avatarUrl: string;
   };
-  content: string;
+  file_path: string; // Changed from content: string
   summary?: string;
   actionable_items?: string[];
 };

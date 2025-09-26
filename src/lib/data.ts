@@ -1,11 +1,18 @@
 import type { Document, ComplianceItem, User } from './types';
 import { createClient } from './supabase/server';
 
-export async function getDocuments(limit?: number) {
+export async function getDocuments(limit?: number): Promise<Document[]> {
     const supabase = createClient();
     let query = supabase.from('documents').select(`
-        *,
-        uploader:users(*)
+        id,
+        name,
+        department,
+        status,
+        uploaded_at,
+        file_path,
+        summary,
+        actionable_items,
+        uploader:users(id, name, avatar_url)
     `).order('uploaded_at', { ascending: false });
 
     if (limit) {
@@ -19,21 +26,28 @@ export async function getDocuments(limit?: number) {
         return [];
     }
 
-    // Transform the data to match the Document type
     return data.map(doc => ({
         ...doc,
         uploader: {
+            id: doc.uploader?.id || '',
             name: doc.uploader?.name || 'Unknown',
             avatarUrl: doc.uploader?.avatar_url || 'user-avatar'
         }
     })) as Document[];
 }
 
-export async function getDocumentById(id: string) {
+export async function getDocumentById(id: string): Promise<Document | null> {
     const supabase = createClient();
     const { data, error } = await supabase.from('documents').select(`
-        *,
-        uploader:users(*)
+         id,
+        name,
+        department,
+        status,
+        uploaded_at,
+        file_path,
+        summary,
+        actionable_items,
+        uploader:users(id, name, avatar_url)
     `).eq('id', id).single();
     
     if (error) {
@@ -41,17 +55,20 @@ export async function getDocumentById(id: string) {
         return null;
     }
 
+    const doc = data;
+
     return {
-        ...data,
+        ...doc,
         uploader: {
-            name: data.uploader?.name || 'Unknown',
-            avatarUrl: data.uploader?.avatar_url || 'user-avatar'
+            id: doc.uploader?.id || '',
+            name: doc.uploader?.name || 'Unknown',
+            avatarUrl: doc.uploader?.avatar_url || 'user-avatar'
         }
     } as Document;
 }
 
 
-export async function getComplianceItems() {
+export async function getComplianceItems(): Promise<ComplianceItem[]> {
     const supabase = createClient();
     const { data, error } = await supabase.from('compliance_items').select(`
         *,
@@ -69,7 +86,7 @@ export async function getComplianceItems() {
     })) as ComplianceItem[];
 }
 
-export async function getUsers() {
+export async function getUsers(): Promise<User[]> {
     const supabase = createClient();
     const { data, error } = await supabase.from('users').select('*');
     if (error) {
@@ -81,19 +98,32 @@ export async function getUsers() {
 
 export async function getDashboardStats() {
     const supabase = createClient();
-    const { data: total, error: totalError } = await supabase.from('documents').select('id', { count: 'exact', head: true });
-    const { data: pending, error: pendingError } = await supabase.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'In Review');
-    const { data: approved, error: approvedError } = await supabase.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'Approved');
-    const { data: archived, error: archivedError } = await supabase.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'Archived');
+    const { count: totalDocuments, error: totalError } = await supabase.from('documents').select('id', { count: 'exact', head: true });
+    const { count: pendingReview, error: pendingError } = await supabase.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'In Review');
+    const { count: approved, error: approvedError } = await supabase.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'Approved');
+    const { count: archived, error: archivedError } = await supabase.from('documents').select('id', { count: 'exact', head: true }).eq('status', 'Archived');
 
     if(totalError || pendingError || approvedError || archivedError) {
         console.error("Error fetching stats", { totalError, pendingError, approvedError, archivedError });
     }
 
     return {
-        totalDocuments: total || 0,
-        pendingReview: pending || 0,
+        totalDocuments: totalDocuments || 0,
+        pendingReview: pendingReview || 0,
         approved: approved || 0,
         archived: archived || 0
     }
+}
+
+
+export async function getDocumentContent(filePath: string): Promise<string> {
+    const supabase = createClient();
+    const { data, error } = await supabase.storage.from('documents').download(filePath);
+
+    if (error) {
+        console.error('Error downloading document content:', error);
+        return "Error: Could not load document content.";
+    }
+
+    return data.text();
 }

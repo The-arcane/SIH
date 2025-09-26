@@ -4,23 +4,59 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { Document } from "@/lib/types"
 import { Checkbox } from "@/components/ui/checkbox"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { translateDocumentSummary } from "@/ai/flows/translate-document-summary"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Languages } from "lucide-react"
+import { summarizeUploadedDocument } from "@/ai/flows/summarize-uploaded-document"
 
-export function AiAnalysis({ document }: { document: Document }) {
+type AiAnalysisProps = {
+    document: Document;
+    content: string;
+}
+
+export function AiAnalysis({ document, content }: AiAnalysisProps) {
+  const [summary, setSummary] = useState(document.summary);
+  const [actionableItems, setActionableItems] = useState(document.actionable_items);
   const [translatedSummary, setTranslatedSummary] = useState<string | null>(null)
   const [targetLanguage, setTargetLanguage] = useState<string>("Spanish")
   const [isTranslating, setIsTranslating] = useState(false)
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  useEffect(() => {
+    // If summary is missing, it might still be processing.
+    // We can add a button to manually trigger or periodically check.
+    // For now, we'll just reflect the current state.
+    setSummary(document.summary);
+    setActionableItems(document.actionable_items);
+
+    if (document.status === 'Pending' && content) {
+        // Lets automatically trigger analysis if content is available and status is pending
+        handleReanalyze();
+    }
+  }, [document, content]);
+
+  const handleReanalyze = async () => {
+    setIsAnalyzing(true);
+    try {
+        const result = await summarizeUploadedDocument({ documentContent: content });
+        setSummary(result.summary);
+        // In a real app, we would also re-run action item extraction and save to DB
+    } catch (error) {
+        console.error("Analysis failed:", error);
+        setSummary("Error: Could not generate summary.");
+    } finally {
+        setIsAnalyzing(false);
+    }
+  }
 
   const handleTranslate = async () => {
-    if (!document.summary) return
+    if (!summary) return
     setIsTranslating(true)
     try {
-      const result = await translateDocumentSummary({ text: document.summary, language: targetLanguage })
+      const result = await translateDocumentSummary({ text: summary, language: targetLanguage })
       setTranslatedSummary(result.translatedText)
     } catch (error) {
       console.error("Translation failed:", error)
@@ -33,8 +69,17 @@ export function AiAnalysis({ document }: { document: Document }) {
   return (
     <Card className="sticky top-20">
       <CardHeader>
-        <CardTitle>AI Analysis</CardTitle>
-        <CardDescription>Insights generated automatically from the document.</CardDescription>
+        <div className="flex justify-between items-center">
+            <div>
+                <CardTitle>AI Analysis</CardTitle>
+                <CardDescription>Insights generated automatically from the document.</CardDescription>
+            </div>
+            {document.status === 'Pending' && (
+                 <Button onClick={handleReanalyze} disabled={isAnalyzing} size="sm">
+                    {isAnalyzing ? "Analyzing..." : "Analyze"}
+                </Button>
+            )}
+        </div>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="summary">
@@ -44,21 +89,31 @@ export function AiAnalysis({ document }: { document: Document }) {
             <TabsTrigger value="translate">Translate</TabsTrigger>
           </TabsList>
           <TabsContent value="summary" className="mt-4">
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {document.summary || "No summary generated."}
-            </p>
+             {isAnalyzing && !summary ? (
+                <div className="space-y-2">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-[80%]" />
+                </div>
+            ) : (
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                {summary || "No summary generated. Click 'Analyze' to generate one."}
+                </p>
+            )}
           </TabsContent>
           <TabsContent value="actions" className="mt-4">
             <div className="space-y-4">
-              {document.actionable_items && document.actionable_items.length > 0 ? (
-                document.actionable_items.map((item, index) => (
+              {actionableItems && actionableItems.length > 0 ? (
+                actionableItems.map((item, index) => (
                     <div key={index} className="flex items-start gap-3">
                         <Checkbox id={`action-item-${index}`} className="mt-1" />
                         <label htmlFor={`action-item-${index}`} className="text-sm">{item}</label>
                     </div>
                 ))
               ) : (
-                <p className="text-sm text-muted-foreground">No actionable items identified.</p>
+                <p className="text-sm text-muted-foreground">
+                    {isAnalyzing ? "Analyzing for actions..." : "No actionable items identified."}
+                </p>
               )}
             </div>
           </TabsContent>
@@ -76,7 +131,7 @@ export function AiAnalysis({ document }: { document: Document }) {
                   <SelectItem value="Hindi">Hindi</SelectItem>
                 </SelectContent>
               </Select>
-              <Button onClick={handleTranslate} disabled={isTranslating}>
+              <Button onClick={handleTranslate} disabled={isTranslating || !summary}>
                 <Languages className="mr-2 h-4 w-4" />
                 {isTranslating ? "Translating..." : "Translate"}
               </Button>

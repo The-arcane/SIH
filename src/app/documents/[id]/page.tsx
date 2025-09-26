@@ -1,6 +1,6 @@
 import { AiAnalysis } from "@/components/documents/AiAnalysis";
 import { DocumentViewer } from "@/components/documents/DocumentViewer";
-import { getDocumentById } from "@/lib/data";
+import { getDocumentById, getDocumentContent } from "@/lib/data";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -13,6 +13,8 @@ export default async function DocumentDetailPage({ params }: { params: { id: str
   if (!document) {
     notFound();
   }
+
+  const documentContent = await getDocumentContent(document.file_path);
   
   const statusVariant = (status: Document['status']) => {
     switch (status) {
@@ -20,7 +22,6 @@ export default async function DocumentDetailPage({ params }: { params: { id: str
       case 'In Review': return 'secondary';
       case 'Pending': return 'outline';
       case 'Archived': return 'default';
-      default: return 'default';
     }
   }
 
@@ -30,7 +31,7 @@ export default async function DocumentDetailPage({ params }: { params: { id: str
     <div className="grid lg:grid-cols-2 gap-6 h-full">
         <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
-                <Badge variant={statusVariant(document.status) as any} className="w-fit">{document.status}</Badge>
+                <Badge variant={statusVariant(document.status)} className="w-fit">{document.status}</Badge>
                 <h1 className="text-3xl font-bold">{document.name}</h1>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
                     <div className="flex items-center gap-2">
@@ -46,10 +47,10 @@ export default async function DocumentDetailPage({ params }: { params: { id: str
                     <span>{document.department} Department</span>
                 </div>
             </div>
-            <DocumentViewer content={document.content} />
+            <DocumentViewer content={documentContent} />
         </div>
         <div>
-            <AiAnalysis document={document} />
+            <AiAnalysis document={document} content={documentContent} />
         </div>
     </div>
   );
