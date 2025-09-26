@@ -11,7 +11,11 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const CategorizeDocumentByDepartmentInputSchema = z.object({
-  documentText: z.string().describe('The text content of the document to categorize.'),
+  documentDataUri: z
+    .string()
+    .describe(
+      "A document file, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
 });
 export type CategorizeDocumentByDepartmentInput = z.infer<typeof CategorizeDocumentByDepartmentInputSchema>;
 
@@ -39,9 +43,9 @@ const prompt = ai.definePrompt({
   output: {schema: CategorizeDocumentByDepartmentOutputSchema},
   prompt: `You are an AI assistant that categorizes documents based on their content.  You must respond with valid JSON.
 
-  Analyze the following document text and determine the most appropriate department for it. The possible departments are: HR, Legal, Safety, IT, Finance, Operations, Marketing, Sales, and Other.  If none of the listed departments are appropriate, return \"Other\".
+  Analyze the following document and determine the most appropriate department for it. The possible departments are: HR, Legal, Safety, IT, Finance, Operations, Marketing, Sales, and Other.  If none of the listed departments are appropriate, return \"Other\".
 
-  Document Text: {{{documentText}}}
+  Document: {{media url=documentDataUri}}
   `,
 });
 

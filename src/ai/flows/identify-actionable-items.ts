@@ -13,9 +13,11 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const IdentifyActionableItemsInputSchema = z.object({
-  documentText: z
+  documentDataUri: z
     .string()
-    .describe('The text content of the document to analyze.'),
+    .describe(
+      "A document file, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
 });
 export type IdentifyActionableItemsInput = z.infer<
   typeof IdentifyActionableItemsInputSchema
@@ -45,7 +47,7 @@ const prompt = ai.definePrompt({
   Analyze the following document and extract all actionable items. Actionable items are specific tasks or steps that need to be taken as a result of the document's content.  Each item should be a clear, concise statement.
 
   Document:
-  {{documentText}}
+  {{media url=documentDataUri}}
 
   Return the actionable items as a list of strings.
   Make sure the output is valid JSON.

@@ -13,9 +13,11 @@ import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
 const SummarizeUploadedDocumentInputSchema = z.object({
-  documentContent: z
+  documentDataUri: z
     .string()
-    .describe('The content of the document to be summarized.'),
+    .describe(
+      "A document file, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+    ),
 });
 
 export type SummarizeUploadedDocumentInput = z.infer<
@@ -40,7 +42,7 @@ const summarizeUploadedDocumentPrompt = ai.definePrompt({
   name: 'summarizeUploadedDocumentPrompt',
   input: {schema: SummarizeUploadedDocumentInputSchema},
   output: {schema: SummarizeUploadedDocumentOutputSchema},
-  prompt: `Summarize the following document content:\n\n{{documentContent}}`,
+  prompt: `Summarize the following document:\n\n{{media url=documentDataUri}}`,
 });
 
 const summarizeUploadedDocumentFlow = ai.defineFlow(

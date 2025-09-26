@@ -90,22 +90,13 @@ export type AnalysisResult = {
   category: CategorizeDocumentByDepartmentOutput;
 };
 
-async function getFileContent(file: File): Promise<string> {
-    if (file.type === 'application/pdf') {
-        // Dynamically import pdf-parse
-        const pdf = (await import('pdf-parse')).default;
-        try {
-            const buffer = await file.arrayBuffer();
-            const pdfData = await pdf(Buffer.from(buffer));
-            return pdfData.text;
-        } catch (pdfError) {
-            console.error('Error parsing PDF:', pdfError);
-            throw new Error("Could not parse PDF content.");
-        }
-    } else {
-        return file.text();
-    }
+async function fileToDataURI(file: File): Promise<string> {
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const base64 = buffer.toString('base64');
+    return `data:${file.type};base64,${base64}`;
 }
+
 
 export async function analyzeDocument(formData: FormData): Promise<{data: AnalysisResult | null; error: string | null}> {
   const file = formData.get('file') as File;
@@ -115,17 +106,17 @@ export async function analyzeDocument(formData: FormData): Promise<{data: Analys
   }
 
   try {
-    const documentText = await getFileContent(file);
+    const documentDataUri = await fileToDataURI(file);
     
-    if (!documentText.trim()) {
+    if (!documentDataUri) {
         return { data: null, error: 'The document appears to be empty or could not be read.' };
     }
 
     // Run AI flows in parallel
     const [summaryResult, actionsResult, categoryResult] = await Promise.all([
-      summarizeUploadedDocument({ documentContent: documentText }),
-      identifyActionableItems({ documentText: documentText }),
-      categorizeDocumentByDepartment({ documentText: documentText })
+      summarizeUploadedDocument({ documentDataUri }),
+      identifyActionableItems({ documentDataUri }),
+      categorizeDocumentByDepartment({ documentDataUri })
     ]);
     
     return {
