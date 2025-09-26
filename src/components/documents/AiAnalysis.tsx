@@ -14,7 +14,7 @@ import { summarizeUploadedDocument } from "@/ai/flows/summarize-uploaded-documen
 
 type AiAnalysisProps = {
     document: Document;
-    content: string;
+    content: string | null;
 }
 
 export function AiAnalysis({ document, content }: AiAnalysisProps) {
@@ -26,24 +26,30 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   useEffect(() => {
-    // If summary is missing, it might still be processing.
-    // We can add a button to manually trigger or periodically check.
-    // For now, we'll just reflect the current state.
     setSummary(document.summary);
     setActionableItems(document.actionable_items);
 
-    if (document.status === 'Pending' && content) {
-        // Lets automatically trigger analysis if content is available and status is pending
+    // Automatically trigger analysis if content is available and status is pending, and there's no summary yet.
+    if (document.status === 'Pending' && content && !document.summary) {
         handleReanalyze();
     }
   }, [document, content]);
 
   const handleReanalyze = async () => {
+    // Prevent analysis if content is not available
+    if (!content) {
+        setSummary("The document provided is empty and contains no content to summarize.");
+        return;
+    }
+
     setIsAnalyzing(true);
+    setSummary(undefined); // Clear previous summary
+    setActionableItems(undefined); // Clear previous action items
     try {
         const result = await summarizeUploadedDocument({ documentContent: content });
         setSummary(result.summary);
-        // In a real app, we would also re-run action item extraction and save to DB
+        // In a real app, we would also re-run action item extraction and save summary/actions to the DB.
+        // For example: await updateDocumentAnalysis(document.id, { summary: result.summary });
     } catch (error) {
         console.error("Analysis failed:", error);
         setSummary("Error: Could not generate summary.");
@@ -66,6 +72,8 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
     }
   }
 
+  const analysisInProgress = isAnalyzing && summary === undefined;
+
   return (
     <Card className="sticky top-20">
       <CardHeader>
@@ -74,8 +82,9 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
                 <CardTitle>AI Analysis</CardTitle>
                 <CardDescription>Insights generated automatically from the document.</CardDescription>
             </div>
-            {document.status === 'Pending' && (
-                 <Button onClick={handleReanalyze} disabled={isAnalyzing} size="sm">
+            {/* Show analyze button if not already analyzed, or allow re-analysis */}
+            {(document.status === 'Pending' || !summary) && (
+                 <Button onClick={handleReanalyze} disabled={isAnalyzing || !content} size="sm">
                     {isAnalyzing ? "Analyzing..." : "Analyze"}
                 </Button>
             )}
@@ -89,7 +98,7 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
             <TabsTrigger value="translate">Translate</TabsTrigger>
           </TabsList>
           <TabsContent value="summary" className="mt-4">
-             {isAnalyzing && !summary ? (
+             {analysisInProgress ? (
                 <div className="space-y-2">
                     <Skeleton className="h-4 w-full" />
                     <Skeleton className="h-4 w-full" />
@@ -97,13 +106,18 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
                 </div>
             ) : (
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                {summary || "No summary generated. Click 'Analyze' to generate one."}
+                {summary || "No summary available. Click 'Analyze' to generate one."}
                 </p>
             )}
           </TabsContent>
           <TabsContent value="actions" className="mt-4">
             <div className="space-y-4">
-              {actionableItems && actionableItems.length > 0 ? (
+              {analysisInProgress ? (
+                 <div className="space-y-2">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-[80%]" />
+                </div>
+              ) : actionableItems && actionableItems.length > 0 ? (
                 actionableItems.map((item, index) => (
                     <div key={index} className="flex items-start gap-3">
                         <Checkbox id={`action-item-${index}`} className="mt-1" />
@@ -112,7 +126,7 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
                 ))
               ) : (
                 <p className="text-sm text-muted-foreground">
-                    {isAnalyzing ? "Analyzing for actions..." : "No actionable items identified."}
+                    {"No actionable items identified."}
                 </p>
               )}
             </div>
