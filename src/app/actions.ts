@@ -23,6 +23,13 @@ import {
 import { generateEmbedding } from '@/ai/flows/generate-embedding';
 import { searchDocuments } from '@/ai/flows/search-documents';
 
+async function fileToDataURI(file: File): Promise<string> {
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const base64 = buffer.toString('base64');
+    return `data:${file.type};base64,${base64}`;
+}
+
 export async function createDocument(formData: FormData) {
   const cookieStore = cookies();
   const supabase = createClient(cookieStore);
@@ -43,6 +50,7 @@ export async function createDocument(formData: FormData) {
     return { error: 'A document file is required.' };
   }
   
+  // 1. Upload the file
   const sanitizedFileName = documentFile.name.replace(/[^a-z0-9_.-]/gi, '_').toLowerCase();
   const filePath = `${user.id}/${Date.now()}-${sanitizedFileName}`;
 
@@ -62,6 +70,7 @@ export async function createDocument(formData: FormData) {
       return { error: 'Failed to get public URL for the document.' };
   }
 
+  // 2. Create the document record
   const { data, error: dbError } = await supabase
     .from('documents')
     .insert({
@@ -69,6 +78,7 @@ export async function createDocument(formData: FormData) {
       department,
       uploader_id: user.id,
       file_path: urlData.publicUrl,
+      status: 'Pending' // Start with Pending status
     })
     .select('id')
     .single();
@@ -78,18 +88,52 @@ export async function createDocument(formData: FormData) {
     await supabase.storage.from('documents').remove([filePath]);
     return { error: `Failed to create document record: ${dbError.message}` };
   }
+  
+  const documentId = data.id;
 
   // Add to audit trail
   await supabase.from('audit_trail').insert({
-    document_id: data.id,
+    document_id: documentId,
     user_id: user.id,
     action: 'CREATE',
     details: `Document "${name}" was uploaded.`
   });
+  
+  // 3. Automatically trigger analysis
+  try {
+    const documentDataUri = await fileToDataURI(documentFile);
+    
+    const [summaryResult, actionsResult, categoryResult] = await Promise.all([
+      summarizeUploadedDocument({ documentDataUri }),
+      identifyActionableItems({ documentDataUri }),
+      categorizeDocumentByDepartment({ documentDataUri }),
+    ]);
+
+    await updateDocumentWithAnalysis({
+      documentId,
+      summary: summaryResult.summary,
+      actionableItems: actionsResult.actionableItems,
+      category: categoryResult.department,
+    });
+    
+  } catch (e: any) {
+    // If analysis fails, we don't want to fail the whole upload.
+    // The document is already created, it will just remain in 'Pending' status.
+    console.error("Post-upload analysis failed:", e);
+    
+    // We can add a specific audit log for this failure
+    await supabase.from('audit_trail').insert({
+      document_id: documentId,
+      user_id: user.id, // or a system user ID
+      action: 'ANALYZE_FAIL',
+      details: `Automated AI analysis failed upon upload. Reason: ${e.message}`
+    });
+  }
+
 
   revalidatePath('/documents');
-  revalidatePath(`/documents/${data.id}`);
-  return { id: data.id };
+  revalidatePath(`/documents/${documentId}`);
+  return { id: documentId };
 }
 
 export type AnalysisResult = {
@@ -99,13 +143,6 @@ export type AnalysisResult = {
   verification: VerifySignatureAndStampOutput;
   documentId: string;
 };
-
-async function fileToDataURI(file: File): Promise<string> {
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-    const base64 = buffer.toString('base64');
-    return `data:${file.type};base64,${base64}`;
-}
 
 
 export async function analyzeDocument(formData: FormData): Promise<{data: AnalysisResult | null; error: string | null}> {

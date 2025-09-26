@@ -50,6 +50,8 @@ export function NewDocumentDialog({
   const { toast } = useToast();
   const router = useRouter();
   const formRef = React.useRef<HTMLFormElement>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -66,12 +68,16 @@ export function NewDocumentDialog({
         });
     } else {
         toast({
-          title: 'Document Submitted',
+          title: 'Document Uploaded & Analyzing',
           description:
-            'Your document has been successfully uploaded.',
+            'Your document is being processed by the AI. It will appear in the list shortly.',
         });
         onOpenChange(false);
+        // Reset the form for the next upload
         formRef.current?.reset();
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
         router.refresh(); 
     }
 
@@ -85,7 +91,7 @@ export function NewDocumentDialog({
           <DialogHeader>
             <DialogTitle>Upload New Document</DialogTitle>
             <DialogDescription>
-              Fill out the details below to add a new document to the system.
+              Fill out the details below. The document will be automatically analyzed by AI after upload.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -99,7 +105,7 @@ export function NewDocumentDialog({
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="department">Department</Label>
+              <Label htmlFor="department">Initial Department</Label>
               <Select name="department" required>
                 <SelectTrigger id="department">
                   <SelectValue placeholder="Select a department" />
@@ -119,8 +125,9 @@ export function NewDocumentDialog({
                 id="documentFile"
                 name="documentFile"
                 type="file"
+                ref={fileInputRef}
                 required
-                accept=".txt,.md,.pdf,.doc,.docx"
+                accept=".txt,.md,.pdf,.doc,.docx,image/*"
                 className="file:text-foreground"
               />
             </div>
@@ -132,7 +139,7 @@ export function NewDocumentDialog({
               </Button>
             </DialogClose>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Submitting...' : 'Submit Document'}
+              {isSubmitting ? 'Uploading & Analyzing...' : 'Submit Document'}
             </Button>
           </DialogFooter>
         </form>
