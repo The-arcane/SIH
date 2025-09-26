@@ -26,14 +26,6 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
   const [isTranslating, setIsTranslating] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  useEffect(() => {
-    // Only run analysis automatically if the document is pending and we have content.
-    if (document.status === 'Pending' && content) {
-        handleReanalyze();
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Run only once on component mount
-
   const handleReanalyze = async () => {
     if (!content) {
         setSummary("Preview not available for this file type. Analysis requires text content.");
@@ -71,20 +63,13 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
     }
   }
 
-  const handleTranslate = async () => {
-    if (!summary) return
-    setIsTranslating(true)
-    setTranslatedSummary(null);
-    try {
-      const result = await translateDocumentSummary({ text: summary, language: targetLanguage })
-      setTranslatedSummary(result.translatedText)
-    } catch (error) {
-      console.error("Translation failed:", error)
-      setTranslatedSummary("Error: Could not translate summary.")
-    } finally {
-      setIsTranslating(false)
+  useEffect(() => {
+    // Only run analysis automatically if the document is pending and we have content.
+    if (document.status === 'Pending' && content) {
+        handleReanalyze();
     }
-  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Run only once on component mount
 
   const analysisInProgress = isAnalyzing || (document.status === 'Pending' && summary === undefined);
 
