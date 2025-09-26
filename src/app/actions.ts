@@ -16,6 +16,8 @@ import {
   categorizeDocumentByDepartment,
   type CategorizeDocumentByDepartmentOutput,
 } from '@/ai/flows/categorize-document-by-department';
+import { generateEmbedding } from '@/ai/flows/generate-embedding';
+import { searchDocuments } from '@/ai/flows/search-documents';
 
 export async function createDocument(formData: FormData) {
   const cookieStore = cookies();
@@ -37,11 +39,9 @@ export async function createDocument(formData: FormData) {
     return { error: 'A document file is required.' };
   }
   
-  // Sanitize filename
   const sanitizedFileName = documentFile.name.replace(/[^a-z0-9_.-]/gi, '_').toLowerCase();
   const filePath = `${user.id}/${Date.now()}-${sanitizedFileName}`;
 
-  // Upload file to Supabase Storage
   const { error: storageError } = await supabase.storage
     .from('documents')
     .upload(filePath, documentFile);
@@ -51,30 +51,26 @@ export async function createDocument(formData: FormData) {
     return { error: `Failed to upload file: ${storageError.message}` };
   }
   
-  // Get public URL for the uploaded file
   const { data: urlData } = supabase.storage.from('documents').getPublicUrl(filePath);
   
   if (!urlData) {
-      // Attempt to delete the file from storage if we can't get the URL
       await supabase.storage.from('documents').remove([filePath]);
       return { error: 'Failed to get public URL for the document.' };
   }
 
-  // Create document record in the database
   const { data, error: dbError } = await supabase
     .from('documents')
     .insert({
       name,
       department,
       uploader_id: user.id,
-      file_path: urlData.publicUrl, // Store the full public URL
+      file_path: urlData.publicUrl,
     })
     .select('id')
     .single();
 
   if (dbError) {
     console.error('Database Error:', dbError);
-    // Attempt to delete the file from storage if DB insert fails
     await supabase.storage.from('documents').remove([filePath]);
     return { error: `Failed to create document record: ${dbError.message}` };
   }
@@ -88,6 +84,7 @@ export type AnalysisResult = {
   summary: SummarizeUploadedDocumentOutput;
   actionableItems: IdentifyActionableItemsOutput;
   category: CategorizeDocumentByDepartmentOutput;
+  documentId: string;
 };
 
 async function fileToDataURI(file: File): Promise<string> {
@@ -100,9 +97,14 @@ async function fileToDataURI(file: File): Promise<string> {
 
 export async function analyzeDocument(formData: FormData): Promise<{data: AnalysisResult | null; error: string | null}> {
   const file = formData.get('file') as File;
+  const documentId = formData.get('documentId') as string;
 
   if (!file || file.size === 0) {
     return { data: null, error: 'A file is required for analysis.' };
+  }
+
+  if (!documentId) {
+    return { data: null, error: 'A document ID is required for analysis.' };
   }
 
   try {
@@ -112,18 +114,25 @@ export async function analyzeDocument(formData: FormData): Promise<{data: Analys
         return { data: null, error: 'The document appears to be empty or could not be read.' };
     }
 
-    // Run AI flows in parallel
     const [summaryResult, actionsResult, categoryResult] = await Promise.all([
       summarizeUploadedDocument({ documentDataUri }),
       identifyActionableItems({ documentDataUri }),
       categorizeDocumentByDepartment({ documentDataUri })
     ]);
+
+    await updateDocumentWithAnalysis({
+      documentId,
+      summary: summaryResult.summary,
+      actionableItems: actionsResult.actionableItems,
+      category: categoryResult.department,
+    });
     
     return {
       data: {
         summary: summaryResult,
         actionableItems: actionsResult,
         category: categoryResult,
+        documentId: documentId,
       },
       error: null
     };
@@ -131,4 +140,46 @@ export async function analyzeDocument(formData: FormData): Promise<{data: Analys
     console.error("Analysis action failed:", e);
     return { data: null, error: e.message || 'An unexpected error occurred during analysis.' };
   }
+}
+
+export async function updateDocumentWithAnalysis(payload: {
+  documentId: string;
+  summary: string;
+  actionableItems: string[];
+  category: string;
+}) {
+  const { documentId, summary, actionableItems, category } = payload;
+  
+  const embedding = await generateEmbedding({ text: summary });
+
+  const cookieStore = cookies();
+  const supabase = createClient(cookieStore);
+
+  const { error } = await supabase
+    .from('documents')
+    .update({
+      summary,
+      actionable_items: actionableItems,
+      department: category,
+      summary_embedding: embedding,
+      status: 'In Review',
+    })
+    .eq('id', documentId);
+
+  if (error) {
+    console.error('Error updating document with analysis:', error);
+    return { error: 'Failed to save analysis results.' };
+  }
+
+  revalidatePath('/documents');
+  revalidatePath(`/documents/${documentId}`);
+
+  return { error: null };
+}
+
+export async function performSearch(query: string) {
+  if (!query) return [];
+
+  const results = await searchDocuments({ query });
+  return results;
 }

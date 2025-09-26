@@ -5,3 +5,5 @@ import '@/ai/flows/identify-actionable-items.ts';
 import '@/ai/flows/translate-document-summary.ts';
 import '@/ai/flows/categorize-document-by-department.ts';
 import '@/ai/flows/summarize-uploaded-document.ts';
+import '@/ai/flows/generate-embedding.ts';
+import '@/ai/flows/search-documents.ts';

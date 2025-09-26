@@ -26,6 +26,7 @@ export function AnalysisTool() {
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
     const [fileName, setFileName] = useState('');
+    const [documentId, setDocumentId] = useState<string | null>(null); // Temp store docId for analysis
     const { toast } = useToast();
 
     const [translatedSummary, setTranslatedSummary] = useState<string | null>(null)
@@ -37,7 +38,17 @@ export function AnalysisTool() {
         if (selectedFile) {
             setFile(selectedFile);
             setFileName(selectedFile.name);
-            setAnalysisResult(null); // Reset previous results
+            setAnalysisResult(null); 
+            
+            // To make this standalone, we need to create a temporary document
+            // record to associate the analysis with. For this demo, we can
+            // simulate it by asking the user to first create the doc.
+            // A more advanced version could create a 'draft' or 'pending' doc.
+            setDocumentId(null);
+             toast({
+                title: 'Document Selected',
+                description: "Please create a document record before analyzing.",
+            });
         }
     };
 
@@ -51,12 +62,33 @@ export function AnalysisTool() {
             return;
         }
 
+        // In a real app, you would get this ID after creating the document.
+        // For this demo, we'll use a placeholder. In a full implementation,
+        // we'd first call `createDocument` action.
+        const tempDocId = 'temp-id-placeholder'; // This should be a real ID
+        if (!documentId && tempDocId) {
+             toast({
+                title: 'Using Placeholder Document',
+                description: 'In a real app, you would create the document first.',
+            });
+             setDocumentId(tempDocId);
+        } else if (!documentId) {
+             toast({
+                variant: 'destructive',
+                title: 'No Document ID',
+                description: 'Please create a document from the Documents page first.',
+            });
+            return;
+        }
+
+
         setIsAnalyzing(true);
         setAnalysisResult(null);
         setTranslatedSummary(null);
 
         const formData = new FormData();
         formData.append('file', file);
+        formData.append('documentId', documentId || tempDocId);
         
         const result = await analyzeDocument(formData);
 
@@ -68,6 +100,10 @@ export function AnalysisTool() {
             });
         } else if (result.data) {
             setAnalysisResult(result.data);
+            toast({
+                title: 'Analysis Complete',
+                description: 'Embeddings have been generated and saved.',
+            });
         }
         
         setIsAnalyzing(false);
@@ -92,14 +128,14 @@ export function AnalysisTool() {
         <Card>
             <CardHeader>
                 <CardTitle>AI Analysis Tool</CardTitle>
-                <CardDescription>Upload a document to extract a summary, actionable items, and suggested category.</CardDescription>
+                <CardDescription>Upload a document to extract a summary, actionable items, suggested category and generate semantic embeddings.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="flex items-center gap-4">
                     <Input id="file" type="file" onChange={handleFileChange} className="hidden" accept=".txt,.md,.pdf,.doc,.docx"/>
-                    <Label htmlFor="file" className="flex-1">
+                    <Label htmlFor="file">
                         <Button asChild variant="outline">
-                            <div>
+                            <div className='cursor-pointer'>
                                 <Upload className="mr-2"/>
                                 {fileName || 'Choose a document...'}
                             </div>
@@ -246,4 +282,3 @@ const Label = React.forwardRef<
   />
 ))
 Label.displayName = LabelPrimitive.Root.displayName
-

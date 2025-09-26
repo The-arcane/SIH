@@ -12,6 +12,7 @@ export type Document = {
   file_path: string; // Changed from content: string
   summary?: string;
   actionable_items?: string[];
+  summary_embedding?: number[];
 };
 
 export type ComplianceItem = {
