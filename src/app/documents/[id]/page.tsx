@@ -13,7 +13,8 @@ export default async function DocumentDetailPage({ params }: { params: { id: str
     notFound();
   }
 
-  const isPreviewable = document.file_path.endsWith('.txt') || document.file_path.endsWith('.md') || document.file_path.endsWith('.pdf');
+  // Only attempt to get content for previewable text files
+  const isPreviewable = document.file_path.endsWith('.txt') || document.file_path.endsWith('.md');
   
   let documentContent: string | null = null;
   

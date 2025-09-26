@@ -150,19 +150,14 @@ export async function getDocumentContent(fileUrl: string): Promise<string> {
         return "Error: Could not load document content.";
     }
 
-    const isPdf = filePath.toLowerCase().endsWith('.pdf');
+    // This function will now only handle text-based files for previews.
+    // PDF parsing is handled in the analyzeDocument action.
+    const isTextBased = filePath.toLowerCase().endsWith('.txt') || filePath.toLowerCase().endsWith('.md');
 
-    if (isPdf) {
-        try {
-            const pdf = (await import('pdf-parse')).default;
-            const buffer = await data.arrayBuffer();
-            const pdfData = await pdf(Buffer.from(buffer));
-            return pdfData.text;
-        } catch (pdfError) {
-            console.error('Error parsing PDF:', pdfError);
-            return "Error: Could not parse PDF content.";
-        }
-    } else {
-        return data.text();
+    if (isTextBased) {
+       return data.text();
     }
+    
+    // For PDFs and other types, we don't attempt to render content here.
+    return "Preview is not available for this file type. Text will be extracted for AI analysis.";
 }
