@@ -127,10 +127,16 @@ export async function getDashboardStats() {
 
 
 export async function getDocumentContent(fileUrl: string): Promise<string> {
-    const pdf = (await import('pdf-parse')).default;
     const supabase = createClient();
     
+    if (!fileUrl) {
+        return "Error: Invalid file URL provided.";
+    }
+
     const url = new URL(fileUrl);
+    // The path is encoded, so we need to decode it.
+    // The pathname will be like /storage/v1/object/public/documents/USER_ID/FILENAME
+    // We want to extract the part after /documents/
     const filePath = decodeURIComponent(url.pathname.split('/documents/')[1]);
 
     if (!filePath) {
@@ -148,6 +154,7 @@ export async function getDocumentContent(fileUrl: string): Promise<string> {
 
     if (isPdf) {
         try {
+            const pdf = (await import('pdf-parse')).default;
             const buffer = await data.arrayBuffer();
             const pdfData = await pdf(Buffer.from(buffer));
             return pdfData.text;
