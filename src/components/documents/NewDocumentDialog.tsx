@@ -49,6 +49,7 @@ export function NewDocumentDialog({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const { toast } = useToast();
   const router = useRouter();
+  const formRef = React.useRef<HTMLFormElement>(null);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -67,9 +68,10 @@ export function NewDocumentDialog({
         toast({
           title: 'Document Submitted',
           description:
-            'Your document is being processed and analyzed. This may take a few moments.',
+            'Your document has been successfully uploaded.',
         });
         onOpenChange(false);
+        formRef.current?.reset();
         router.refresh(); 
     }
 
@@ -79,7 +81,7 @@ export function NewDocumentDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[525px]">
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} ref={formRef}>
           <DialogHeader>
             <DialogTitle>Upload New Document</DialogTitle>
             <DialogDescription>
@@ -118,6 +120,7 @@ export function NewDocumentDialog({
                 name="documentFile"
                 type="file"
                 required
+                accept=".txt,.md,.pdf,.doc,.docx"
                 className="file:text-foreground"
               />
             </div>

@@ -128,6 +128,8 @@ export async function getDashboardStats() {
 
 export async function getDocumentContent(filePath: string): Promise<string> {
     const supabase = createClient();
+    // For non-text files, this will be garbled. A real app would need more robust handling.
+    // For now, we assume text-based documents.
     const { data, error } = await supabase.storage.from('documents').download(filePath);
 
     if (error) {
