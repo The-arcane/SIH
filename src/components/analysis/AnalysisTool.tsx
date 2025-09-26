@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Upload, Languages, ListTodo, FileText, Bot } from 'lucide-react';
+import { Upload, Languages, ListTodo, FileText, Bot, ShieldCheck, BadgeCheck, BadgeX } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { analyzeDocument, type AnalysisResult } from '@/app/actions';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -132,7 +132,7 @@ export function AnalysisTool() {
             </CardHeader>
             <CardContent className="space-y-4">
                 <div className="flex items-center gap-4">
-                    <Input id="file" type="file" onChange={handleFileChange} className="hidden" accept=".txt,.md,.pdf,.doc,.docx"/>
+                    <Input id="file" type="file" onChange={handleFileChange} className="hidden" accept=".txt,.md,.pdf,.doc,.docx,image/*"/>
                     <Label htmlFor="file">
                         <Button asChild variant="outline">
                             <div className='cursor-pointer'>
@@ -198,9 +198,10 @@ function AnalysisResultDisplay({ result, handleTranslate, isTranslating, targetL
                 </AlertDescription>
             </Alert>
             <Tabs defaultValue="summary" className="mt-6">
-                <TabsList className="grid w-full grid-cols-3">
+                <TabsList className="grid w-full grid-cols-4">
                     <TabsTrigger value="summary"><FileText className="mr-2" />Summary</TabsTrigger>
                     <TabsTrigger value="actions"><ListTodo className="mr-2" />Action Items</TabsTrigger>
+                    <TabsTrigger value="verification"><ShieldCheck className="mr-2" />Verification</TabsTrigger>
                     <TabsTrigger value="translate"><Languages className="mr-2" />Translate</TabsTrigger>
                 </TabsList>
                 <TabsContent value="summary" className="mt-4 min-h-[100px] relative">
@@ -219,6 +220,27 @@ function AnalysisResultDisplay({ result, handleTranslate, isTranslating, targetL
                             ))
                         ) : (
                             <p className="text-sm text-muted-foreground">No actionable items identified.</p>
+                        )}
+                    </div>
+                </TabsContent>
+                <TabsContent value="verification" className="mt-4 min-h-[100px] relative">
+                    <div className="space-y-4">
+                        <div className="flex items-center">
+                            {result.verification.hasSignature ? <BadgeCheck className="h-5 w-5 text-green-500 mr-2" /> : <BadgeX className="h-5 w-5 text-red-500 mr-2" />}
+                            <span className="text-sm font-medium">Signature Detected:</span>
+                            <span className="text-sm text-muted-foreground ml-2">{result.verification.hasSignature ? 'Yes' : 'No'}</span>
+                        </div>
+                        {result.verification.hasSignature && result.verification.signatureDetails && (
+                             <p className="text-xs text-muted-foreground pl-7">Details: {result.verification.signatureDetails}</p>
+                        )}
+
+                        <div className="flex items-center">
+                            {result.verification.hasStamp ? <BadgeCheck className="h-5 w-5 text-green-500 mr-2" /> : <BadgeX className="h-5 w-5 text-red-500 mr-2" />}
+                             <span className="text-sm font-medium">Stamp/Seal Detected:</span>
+                            <span className="text-sm text-muted-foreground ml-2">{result.verification.hasStamp ? 'Yes' : 'No'}</span>
+                        </div>
+                         {result.verification.hasStamp && result.verification.stampDetails && (
+                             <p className="text-xs text-muted-foreground pl-7">Details: {result.verification.stampDetails}</p>
                         )}
                     </div>
                 </TabsContent>

@@ -7,3 +7,4 @@ import '@/ai/flows/categorize-document-by-department.ts';
 import '@/ai/flows/summarize-uploaded-document.ts';
 import '@/ai/flows/generate-embedding.ts';
 import '@/ai/flows/search-documents.ts';
+import '@/ai/flows/verify-signature-and-stamp.ts';

@@ -16,6 +16,10 @@ import {
   categorizeDocumentByDepartment,
   type CategorizeDocumentByDepartmentOutput,
 } from '@/ai/flows/categorize-document-by-department';
+import {
+  verifySignatureAndStamp,
+  type VerifySignatureAndStampOutput,
+} from '@/ai/flows/verify-signature-and-stamp';
 import { generateEmbedding } from '@/ai/flows/generate-embedding';
 import { searchDocuments } from '@/ai/flows/search-documents';
 
@@ -84,6 +88,7 @@ export type AnalysisResult = {
   summary: SummarizeUploadedDocumentOutput;
   actionableItems: IdentifyActionableItemsOutput;
   category: CategorizeDocumentByDepartmentOutput;
+  verification: VerifySignatureAndStampOutput;
   documentId: string;
 };
 
@@ -114,10 +119,11 @@ export async function analyzeDocument(formData: FormData): Promise<{data: Analys
         return { data: null, error: 'The document appears to be empty or could not be read.' };
     }
 
-    const [summaryResult, actionsResult, categoryResult] = await Promise.all([
+    const [summaryResult, actionsResult, categoryResult, verificationResult] = await Promise.all([
       summarizeUploadedDocument({ documentDataUri }),
       identifyActionableItems({ documentDataUri }),
-      categorizeDocumentByDepartment({ documentDataUri })
+      categorizeDocumentByDepartment({ documentDataUri }),
+      verifySignatureAndStamp({ documentDataUri }),
     ]);
 
     await updateDocumentWithAnalysis({
@@ -132,6 +138,7 @@ export async function analyzeDocument(formData: FormData): Promise<{data: Analys
         summary: summaryResult,
         actionableItems: actionsResult,
         category: categoryResult,
+        verification: verificationResult,
         documentId: documentId,
       },
       error: null
