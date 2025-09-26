@@ -158,6 +158,6 @@ export async function getDocumentContent(fileUrl: string): Promise<string> {
        return data.text();
     }
     
-    // For PDFs and other types, we don't attempt to render content here.
-    return "Preview is not available for this file type. Text will be extracted for AI analysis.";
+    // For other file types, we don't attempt to render content here for preview.
+    return "";
 }
