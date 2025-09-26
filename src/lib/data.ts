@@ -164,21 +164,21 @@ export async function getDocumentContent(fileUrl: string): Promise<string> {
         return "Error: Could not determine file path from URL.";
     }
 
+    // This function should only handle text-based files for previews.
+    const isTextBased = filePath.toLowerCase().endsWith('.txt') || filePath.toLowerCase().endsWith('.md');
+    
+    if (!isTextBased) {
+        return ""; // Return empty for non-text files, viewer will handle it
+    }
+
     const { data, error } = await supabase.storage.from('documents').download(filePath);
 
     if (error) {
         console.error('Error downloading document content:', error);
         return "Error: Could not load document content.";
     }
-
-    // This function will now only handle text-based files for previews.
-    const isTextBased = filePath.toLowerCase().endsWith('.txt') || filePath.toLowerCase().endsWith('.md');
-
-    if (isTextBased) {
-       return data.text();
-    }
     
-    return "";
+    return data.text();
 }
 
 export async function getAuditTrailForDocument(documentId: string): Promise<AuditLog[]> {
