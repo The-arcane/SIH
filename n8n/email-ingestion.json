@@ -1,6 +1,6 @@
 
 {
-  "name": "KMRL Document Ingestion from Email",
+  "name": "Document Ingestion - Email & WhatsApp",
   "nodes": [
     {
       "parameters": {},
@@ -8,8 +8,8 @@
       "type": "n8n-nodes-base.start",
       "typeVersion": 1,
       "position": [
-        250,
-        300
+        -160,
+        340
       ]
     },
     {
@@ -29,9 +29,10 @@
       "type": "n8n-nodes-base.emailReadImap",
       "typeVersion": 1,
       "position": [
-        450,
-        300
+        60,
+        220
       ],
+      "id": "27b7076a-5527-4de3-b541-61015694c038",
       "credentials": {
         "imap": {
           "id": "REPLACE_WITH_YOUR_IMAP_CREDENTIAL_ID",
@@ -53,9 +54,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
       "position": [
-        680,
-        300
-      ]
+        280,
+        220
+      ],
+      "id": "42e61a4f-508b-449e-b5f7-6467332f1437"
     },
     {
       "parameters": {
@@ -80,9 +82,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 3,
       "position": [
-        900,
-        200
+        500,
+        340
       ],
+      "id": "18f9e612-9c17-4f25-83f5-081077e62a1c",
       "credentials": {
         "supabaseApi": {
           "id": "REPLACE_WITH_YOUR_SUPABASE_CREDENTIAL_ID",
@@ -99,7 +102,7 @@
           "parameters": [
             {
               "name": "name",
-              "value": "={{ $json.subject }}"
+              "value": "={{ $json.name }}"
             },
             {
               "name": "department",
@@ -107,11 +110,15 @@
             },
             {
               "name": "uploaderEmail",
-              "value": "={{ $json.from.email }}"
+              "value": "={{ $json.uploaderEmail }}"
             },
             {
               "name": "publicUrl",
-              "value": "={{$node[\"Upload to Supabase Storage\"].json.url}}"
+              "value": "={{ $node[\"Upload to Supabase Storage\"].json.publicUrl }}"
+            },
+            {
+              "name": "source",
+              "value": "={{ $json.source }}"
             }
           ]
         },
@@ -121,29 +128,135 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 3,
       "position": [
-        1120,
-        200
+        960,
+        340
       ],
+      "id": "a9042b58-e30d-4592-9a03-7b43ac038b7e",
       "credentials": {
         "httpHeaderAuth": {
           "id": "REPLACE_WITH_YOUR_HTTP_HEADER_CREDENTIAL_ID",
           "name": "Webhook Auth"
         }
       }
+    },
+    {
+      "parameters": {
+        "mode": "agent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "model": "gpt-4",
+        "prompt": "You are an assistant that processes incoming documents. From the provided information, determine a suitable 'name' for the document (e.g., 'Invoice from ACME Corp' or 'WhatsApp Document from +12345'). Also, identify the 'uploaderEmail' if it's from an email, or the 'sender' if it's from WhatsApp. Respond in JSON format with the keys 'name' and either 'uploaderEmail' or 'sender'.\n\nInput Data: {{ JSON.stringify($json) }}"
+      },
+      "name": "AI Agent Triage",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        740,
+        340
+      ],
+      "id": "b18b6245-8f55-4e0d-b552-32b0051e847c",
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fields": {
+          "values": [
+            {
+              "name": "name",
+              "value": "={{ $json.subject }}"
+            },
+            {
+              "name": "uploaderEmail",
+              "value": "={{ $json.from.email }}"
+            },
+            {
+              "name": "source",
+              "value": "Email"
+            }
+          ]
+        }
+      },
+      "name": "Set Email Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        220
+      ],
+      "id": "060a0006-2580-496c-b36e-d30985c57b10"
+    },
+    {
+      "parameters": {
+        "authentication": "whatsApp",
+        "events": "message",
+        "options": {}
+      },
+      "name": "WhatsApp Trigger",
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        60,
+        460
+      ],
+      "id": "7f0932c0-827d-4b41-9956-9ac6f1a8c0e1",
+      "webhookId": "REPLACE_WITH_YOUR_WHATSAPP_WEBHOOK_ID",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "REPLACE_WITH_YOUR_WHATSAPP_CREDENTIAL_ID",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.body.entry[0].changes[0].value.messages[0].type === 'document' || $json.body.entry[0].changes[0].value.messages[0].type === 'image' }}"
+            }
+          ]
+        }
+      },
+      "name": "If Has Media",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        280,
+        460
+      ],
+      "id": "c622a578-8380-4357-bb03-2415d8628b03"
+    },
+    {
+      "parameters": {
+        "fields": {
+          "values": [
+            {
+              "name": "sender",
+              "value": "={{ $json.body.entry[0].changes[0].value.messages[0].from }}"
+            },
+            {
+              "name": "source",
+              "value": "WhatsApp"
+            }
+          ]
+        }
+      },
+      "name": "Set WhatsApp Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        460
+      ],
+      "id": "e44d0bd9-5489-40c2-9020-fef18f77d32c"
     }
   ],
   "connections": {
-    "Start": {
-      "main": [
-        [
-          {
-            "node": "Email Trigger",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Email Trigger": {
       "main": [
         [
@@ -159,7 +272,7 @@
       "main": [
         [
           {
-            "node": "Upload to Supabase Storage",
+            "node": "Set Email Data",
             "type": "main",
             "index": 0
           }
@@ -170,7 +283,62 @@
       "main": [
         [
           {
+            "node": "AI Agent Triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent Triage": {
+      "main": [
+        [
+          {
             "node": "Create Document Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Email Data": {
+      "main": [
+        [
+          {
+            "node": "Upload to Supabase Storage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "If Has Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Has Media": {
+      "main": [
+        [
+          {
+            "node": "Set WhatsApp Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set WhatsApp Data": {
+      "main": [
+        [
+          {
+            "node": "Upload to Supabase Storage",
             "type": "main",
             "index": 0
           }
@@ -179,3 +347,5 @@
     }
   }
 }
+
+    
