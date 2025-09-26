@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { Document } from "@/lib/types"
 import { Checkbox } from "@/components/ui/checkbox"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { translateDocumentSummary } from "@/ai/flows/translate-document-summary"
@@ -26,7 +26,7 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
   const [isTranslating, setIsTranslating] = useState(false)
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  const handleReanalyze = async () => {
+  const handleReanalyze = useCallback(async () => {
     if (!content) {
         setSummary("Preview not available for this file type. Analysis requires text content.");
         return;
@@ -38,7 +38,6 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
     setTranslatedSummary(null);
 
     try {
-        // Run summarization and action item extraction in parallel
         const [summaryResult, actionsResult] = await Promise.all([
             summarizeUploadedDocument({ documentContent: content }),
             identifyActionableItems({ documentText: content })
@@ -47,13 +46,6 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
         setSummary(summaryResult.summary);
         setActionableItems(actionsResult.actionableItems);
         
-        // Here you would typically save the results to your database
-        // await updateDocumentInDb(document.id, { 
-        //   summary: summaryResult.summary, 
-        //   actionable_items: actionsResult.actionableItems,
-        //   status: 'In Review' 
-        // });
-
     } catch (error) {
         console.error("Analysis failed:", error);
         setSummary("Error: Could not generate analysis.");
@@ -61,15 +53,29 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
     } finally {
         setIsAnalyzing(false);
     }
-  }
+  }, [content]);
 
   useEffect(() => {
     // Only run analysis automatically if the document is pending and we have content.
     if (document.status === 'Pending' && content) {
         handleReanalyze();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Run only once on component mount
+  }, [document, content, handleReanalyze]);
+
+  const handleTranslate = async () => {
+    if (!summary) return;
+    setIsTranslating(true);
+    setTranslatedSummary(null);
+    try {
+        const result = await translateDocumentSummary({ text: summary, language: targetLanguage });
+        setTranslatedSummary(result.translatedText);
+    } catch (error) {
+        console.error("Translation failed:", error);
+        setTranslatedSummary("Error: Could not translate summary.");
+    } finally {
+        setIsTranslating(false);
+    }
+  };
 
   const analysisInProgress = isAnalyzing || (document.status === 'Pending' && summary === undefined);
 
