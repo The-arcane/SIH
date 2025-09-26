@@ -27,14 +27,12 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   useEffect(() => {
-    setSummary(document.summary);
-    setActionableItems(document.actionable_items);
-
-    if (document.status === 'Pending' && content && !summary && !isAnalyzing) {
+    // Only run analysis automatically if the document is pending and we have content.
+    if (document.status === 'Pending' && content) {
         handleReanalyze();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [document, content, summary]);
+  }, []); // Run only once on component mount
 
   const handleReanalyze = async () => {
     if (!content) {
@@ -88,7 +86,7 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
     }
   }
 
-  const analysisInProgress = isAnalyzing || (summary === undefined && document.status === 'Pending');
+  const analysisInProgress = isAnalyzing || (document.status === 'Pending' && summary === undefined);
 
   return (
     <Card className="sticky top-20">
@@ -99,7 +97,7 @@ export function AiAnalysis({ document, content }: AiAnalysisProps) {
                 <CardDescription>Insights generated automatically from the document.</CardDescription>
             </div>
             <Button onClick={handleReanalyze} disabled={isAnalyzing || !content} size="sm">
-                {isAnalyzing ? "Analyzing..." : (summary ? "Re-analyze" : "Analyze")}
+                {isAnalyzing ? "Analyzing..." : (document.summary ? "Re-analyze" : "Analyze")}
             </Button>
         </div>
       </CardHeader>
